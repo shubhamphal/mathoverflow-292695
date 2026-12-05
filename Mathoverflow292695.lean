@@ -2743,13 +2743,13 @@ private lemma s3_rawSouthInv_mem {d : ℕ} (u : s3_V d) : ∑ i : Fin (d + 1), (
      - 1) / (1 + ∑ k, u k ^ 2)) (fun j : Fin d
        => 2 * u j / (1 + ∑ k, u k ^ 2)) i : ℝ) ^ 2 = 1 := by
  have := (s3_g u).ne'; rw [Fin.sum_univ_succ]
- simp only [cases_zero, cases_succ, div_pow, mul_pow, ← sum_div, ← mul_sum]; field_simp; ring
+ simp only [cases_zero, cases_succ, div_pow, mul_pow]; rw [← sum_div, ← mul_sum]; field_simp; ring
 private lemma s3_rawNorthInv_mem {d : ℕ} (w : s3_V d) : ∑ i : Fin (d + 1), (Fin.cases ((1 - ∑ k, w k
    ^ 2) / (1 + ∑ k, w k ^ 2)) (fun j : Fin d
      => 2 * s3_orientSign j * w j / (1 + ∑ k, w k ^ 2)) i : ℝ) ^ 2 = 1 := by
  have := (s3_g w).ne'; rw [Fin.sum_univ_succ]
- simp only [cases_zero, cases_succ, div_pow, mul_pow, s3_u, mul_one,
-   ← sum_div, ← mul_sum]; field_simp; ring
+ simp only [cases_zero, cases_succ, div_pow, mul_pow, s3_u, mul_one]
+ rw [← sum_div, ← mul_sum]; field_simp; ring
 private noncomputable def southPt {d : ℕ} (u : Fin d → ℝ) : UnitSphere d :=
   ⟨Fin.cases ((∑ k : Fin d, u k ^ 2 - 1) / (1 + ∑ k : Fin d, u k ^ 2))
     (fun j => 2 * u j / (1 + ∑ k : Fin d, u k ^ 2)), s3_rawSouthInv_mem u⟩
@@ -2780,7 +2780,7 @@ private lemma southPt_rawSouth {d : ℕ} {x : UnitSphere d} (hx : x.1 0 ≠ 1) :
     southPt (rawSouth x) = x := by
  have h0 : 1 - x.1 0 ≠ 0 := sub_ne_zero.mpr hx.symm
  have hs : ∑ k, rawSouth x k ^ 2 = (1 + x.1 0) / (1 - x.1 0) := by
-   simp only [rawSouth, div_pow, ← sum_div, s3_t]; field_simp; ring
+   simp only [rawSouth, div_pow]; rw [← sum_div, s3_t]; field_simp; ring
  have h1 : 1 + ∑ k, rawSouth x k ^ 2 = 2 / (1 - x.1 0) := by rw [hs]; field_simp; ring
  exact Subtype.ext (funext fun i => Fin.cases
    (by change (_ - 1) / _ = _; rw [h1, hs]; field_simp; ring)
@@ -2799,7 +2799,7 @@ private alias s3_rn := rawNorth_northPt
 private lemma s3_y {d : ℕ} {x : s3_S d} (hx : x.1 0 ≠ -1) : s3_northPt (rawNorth x) = x := by
  have h0 : 1 + x.1 0 ≠ 0 := fun h => hx (by linarith)
  have hs : ∑ k, rawNorth x k ^ 2 = (1 - x.1 0) / (1 + x.1 0) := by
-   simp only [rawNorth, div_pow, mul_pow, s3_u, one_mul, ← sum_div, s3_t]; field_simp; ring
+   simp only [rawNorth, div_pow, mul_pow, s3_u, one_mul]; rw [← sum_div, s3_t]; field_simp; ring
  have h1 : 1 + ∑ k, rawNorth x k ^ 2 = 2 / (1 + x.1 0) := by rw [hs]; field_simp; ring
  exact Subtype.ext (funext fun i => Fin.cases
    (by change (1 - _) / _ = _; rw [h1, hs]; field_simp; ring) (fun j => by
@@ -3042,7 +3042,7 @@ private lemma rawInvMap_props {d : ℕ} (hd : 1 ≤ d) {u : Fin d → ℝ} (hu :
     HasFDerivAt (rawInvMap (d := d)) (Matrix.toLin' (rawInvJac u)).toContinuousLinearMap u := by
  intro s; have hs : 0 < s := s3_np hu; have hr := hs.ne'; have h7 : 0 < 1 + s := by linarith
  have h4 : ∑ k, s3_I u k ^ 2 = s⁻¹ := by
-   simp only [s3_I, rawInvMap]; simp_rw [div_pow, mul_pow, s3_u, one_mul, ← sum_div]
+   simp only [s3_I, rawInvMap, div_pow, mul_pow, s3_u, one_mul]; rw [← sum_div]
    change s / s ^ 2 = s⁻¹; field_simp
  have hn : s3_I u ≠ 0 := fun h => hs.ne' (by simpa [h] using h4.symm)
  have h5 : s3_I (s3_I u) = u := funext fun i => by
@@ -3518,8 +3518,8 @@ private lemma s3_aw {d : ℕ} {lam : ℝ} (h0 : 0 < lam) (x : s3_S d) :
    ∑ i : Fin (d + 1), (Fin.cases ((lam ^ 2 * (1 + x.1 0) - (1 - x.1 0)) / D) (fun j : Fin d
        => 2 * lam * x.1 j.succ / D) i : ℝ) ^ 2 = 1 := by
  intro D; have hD : D ≠ 0 := (s3_av h0 x).ne'
- rw [Fin.sum_univ_succ]; simp only [cases_zero, cases_succ, div_pow, mul_pow,
-   ← sum_div, ← mul_sum]; rw [s3_t]; field_simp; dsimp [D]; ring
+ rw [Fin.sum_univ_succ]; simp only [cases_zero, cases_succ, div_pow, mul_pow]
+ rw [← sum_div, ← mul_sum, s3_t]; field_simp; dsimp [D]; ring
 end
 
 /-- Conformal Mobius dilation `ψ_λ : S^d → S^d` fixing `southPole d` and `northPole d`, represented
