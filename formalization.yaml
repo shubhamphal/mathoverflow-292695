@@ -1,0 +1,241 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Conformal L^p Non-Rigidity, Twisted Mobius Concentration, and Bounded-Degree Torus Dichotomy on Closed Riemannian Manifolds"
+  description: >-
+    Complete, self-contained Lean 4 negative resolution of MathOverflow Question
+    292695 ("Conformal $L^p$ rigidity of Riemannian manifolds", posed by Asaf
+    Shachar on February 11, 2018), accompanied by an AMS LaTeX paper in
+    paper/mathoverflow_292695.tex. We prove that conformal L^p rigidity fails on
+    closed (compact, boundaryless) connected oriented smooth Riemannian
+    manifolds in every dimension d >= 2 and for every exponent p > 0 (including
+    the supercritical regime p > d): (1) intrinsic chart invariance, exact
+    all-dimension signed-SVD formula, and 2D convexity of dist^p(A, CO(G, H));
+    (2) universal twisted Mobius decay E_p(psi_lambda o Phi) = O(lambda^(-d))
+    (for p > d), O(lambda^(-d) log lambda) (for p = d), and O(lambda^(-p)) (for
+    0 < p < d) via global orientation-preserving logarithmic whitening in
+    Diff_+^infinity(S^d), combined with explicit first-principles Cotton (d = 3)
+    and Weyl (d >= 4) local conformal obstructions; (3) complete three-regime
+    untwisted Mobius Beta asymptotics across p = d/2 and p = d answering the
+    follow-up question of C M; and (4) complete closed flat two-torus dichotomy
+    (L_2 / L_1 in Q or L_1 L_2 in Q), Diophantine and Pell unbounded-degree
+    collapse, and sharp Jensen conformal L^p rigidity over Diff_+^infinity and
+    all bounded-degree immersion classes {|deg f| <= D} for p >= 1.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.DG", "math.AP", "math.MG", "math.CV"]
+  msc2020: ["53C24", "53C18", "49J45", "30C65", "58D17"]
+
+sources:
+  - title: "Conformal L^p Non-Rigidity, Twisted Mobius Concentration, and Bounded-Degree Torus Dichotomy on Closed Riemannian Manifolds"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_292695.tex"
+    relationship: "other"
+    note: "Original negative resolution of MathOverflow Question 292695 (Asaf Shachar, February 11, 2018), proving the all-dimension signed-SVD conformal distance formula and planar convexity, first-principles Weyl (d >= 4) and Cotton (d = 3) conformal obstructions, universal logarithmic-whitening twisted Mobius energy collapse in Diff_+^infinity(S^d), exact three-regime untwisted Mobius phase transitions (answering C M), and the closed flat two-torus unbounded-vs-bounded-degree rigidity dichotomy; formalized in Mathoverflow292695.lean with AMS paper paper/mathoverflow_292695.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Conformal $L^p$ rigidity of Riemannian manifolds"
+    authors:
+      - "Asaf Shachar"
+    type: "website"
+    location: "https://mathoverflow.net/questions/292695"
+    relationship: "background"
+    note: "Source MathOverflow Question 292695 (asked by Asaf Shachar on February 11, 2018, with comment by C M on February 12, 2018), asking whether for compact oriented d-dimensional Riemannian manifolds with boundary and exponent p > d, vanishing of the infimum of the conformal L^p distortion energy E(f) = int_M dist^p(df, CO(g, f^* h)) Vol_g over smooth immersions implies the existence of a smooth conformal immersion M -> N."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained formalization in Mathoverflow292695.lean (7,726
+    lines, 7 public Mathlib imports, 45 public definitions, 27 exported
+    theorems, and 442 private helper declarations) resolving MathOverflow
+    Question 292695 in the negative on closed connected oriented manifolds in
+    all dimensions d >= 2 and all exponents p > 0 and proving all results of
+    Theorems 1.1 through 1.5 in paper/mathoverflow_292695.tex without sorry,
+    decide, native_decide, or custom axioms.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 120 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow Question 292695 (Asaf Shachar, February 11, 2018); formalized directly over smooth oriented Riemannian manifolds-with-boundary atlases, positive-definite metric tensors, Bochner integration against Riemannian volume, and first-principles Weyl and Cotton curvature tensors without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents developed the global logarithmic-whitening twisted Mobius closed-sphere construction with Weyl and Cotton obstructions, the exact three-regime untwisted Mobius Beta asymptotics, and the closed flat two-torus unbounded-vs-bounded-degree dichotomy, wrote Mathoverflow292695.lean, and prepared paper/mathoverflow_292695.tex."
+
+fidelity:
+  divergences: >-
+    None. Smooth oriented d-dimensional Riemannian manifolds with boundary are
+    modeled on the closed half-space HalfSpace d = {x in R^d : x_0 >= 0} via
+    C^infinity OpenPartialHomeomorph atlases with orientation-preserving
+    transitions (det > 0), smooth positive-definite metric tensors compatible
+    under chart changes, and exact Riemannian volume density sqrt(det g);
+    CO(G, H) is the exact orientation-preserving positive conformal cone,
+    homDist is the metric-induced Hilbert-Schmidt distance on Hom(T_x M,
+    T_{f(x)} N), conformalEnergy is the Bochner integral of dist^p(df_x, CO),
+    and the disproof constructs genuine closed (empty-boundary) connected
+    oriented compact second-countable Hausdorff Borel manifolds with nonempty
+    orientation-preserving smooth immersions across all d >= 2 and p > 0.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and official comparator across all 27 exported theorems (zero sorry, zero decide or native_decide, zero set_option or heartbeat overrides, standard axioms propext, Classical.choice, Quot.sound only), with independent checks against the live MathOverflow 292695 entry and all Weyl/Cotton curvature values, stereographic Beta limits, Pell covering energies, bibliography entries, and companion AMS paper."
+
+alignment:
+  namespace: "Mathoverflow292695"
+  statements:
+    - source: "Theorem 1.1(1) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.distToCO_chart_invariant"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Invariance of dist(A, CO(G, H)) under orientation-preserving domain and target basis changes J_1, J_2 with positive determinant (line 240)."
+    - source: "Theorem 1.1(2) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.distToCO_basic_properties"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Nonnegativity, upper norm bound, 1-Lipschitz continuity, positive 1-homogeneity, vanishing at 0, and exact zero-locus characterization {0} cup CO(G, H) of dist(A, CO(G, H)) (line 325)."
+    - source: "Theorem 1.1(3) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.distToCO_euclidean_sq_eq_signed_svd"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "All-dimension d >= 2 signed-SVD identity dist^2(A, CO(I_d, I_d)) = ||A||_F^2 - tau_+(A)^2 / d with attained SO_d trace maximum tau_+(A) >= 0 (line 763)."
+    - source: "Theorem 1.1(4) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.distToCO_fin_two_sq_and_convex"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Closed-form planar distance dist(A, CO(I_2, I_2)) = sqrt(((A_00 - A_11)^2 + (A_01 + A_10)^2)/2) and global convexity of A |-> dist^p(A, CO(I_2, I_2)) for all p >= 1 (line 875)."
+    - source: "Theorem 1.1(1) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.pointwiseDistortion_eq_chart"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Independence of the pointwise conformal distortion delta_{gM, gN}(f)(x) from the choice of oriented charts around x and f(x) (line 967)."
+    - source: "Theorem 1.2(1) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.weylTensor_weylObstructionMetric_zero"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Exact nonvanishing Weyl tensor component W_0202(0) = -(d - 3)/(2(d - 1)) != 0 for weylObstructionMetric in every dimension d >= 4 (line 1608)."
+    - source: "Theorem 1.2(1) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.not_localConformalImmersion_weylObstruction"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Nonexistence of any local conformal immersion around 0 from weylObstructionMetric into a conformally Euclidean metric in every dimension d >= 4 (line 1668)."
+    - source: "Theorem 1.2(2) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.cottonTensor_cottonObstructionMetric_zero"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Exact nonvanishing Cotton tensor component C_001(0) = -1/12 != 0 for cottonObstructionMetric in dimension d = 3 (line 2023)."
+    - source: "Theorem 1.2(2) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.not_localConformalImmersion_cottonObstruction"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Nonexistence of any local conformal immersion around 0 from cottonObstructionMetric into a conformally Euclidean metric in dimension d = 3 (line 2049)."
+    - source: "Theorem 1.3(1) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.integral_one_add_norm_sq_rpow"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Integrability and exact Euler Beta-Gamma evaluation int_{R^d} (1 + |y|^2)^(-p) dy = pi^(d/2) Gamma(p - d/2) / Gamma(p) for all d >= 1 and p > d/2 (line 2494)."
+    - source: "Theorem 1.2(3) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.mobiusDilation_isSmoothOrientedDiffeo"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Every Mobius dilation psi_lambda (lambda > 0, d >= 2) is an orientation-preserving smooth conformal diffeomorphism of the round sphere (S^d, g_0) (line 4848)."
+    - source: "Theorem 1.2(3) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.closed_sphere_universal_diffeo_energy_decay"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Universal twisted Mobius decay E_p(psi_lambda o Phi) <= C lambda^(-d) (p > d), C lambda^(-d) log lambda (p = d), and C lambda^(-p) (0 < p < d) in Diff_+^infinity(S^d) for all d >= 2 (line 4864)."
+    - source: "Theorem 1.2(3) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.closed_sphere_universal_diffeo_inf_zero"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Universal vanishing of inf E_p over Diff_+^infinity((S^d, gM), (S^d, g_0)) and over all smooth immersions for every d >= 2, p > 0, and stereographic metric gM (line 4883)."
+    - source: "Theorem 1.2(4) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.closed_sphere_diffeo_disproof_all_dim"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Closed-sphere diffeomorphism counterexample for every d >= 3 and p > 0: inf E_p = 0 over Diff_+^infinity and smooth immersions, with no smooth conformal immersion (line 4895)."
+    - source: "Theorem 1.4(1) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.flatTorus_conformalImmersion_iff"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "A smooth conformal immersion between rectangular flat two-tori T(L_1) and T(L_2) exists if and only if L_2 / L_1 in Q or L_1 L_2 in Q (line 6344)."
+    - source: "Theorem 1.4(2) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.flatTorus_universal_covering_inf_zero"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Universal vanishing inf E_p = 0 over orientation-preserving smooth covering immersions T(L_1) -> T(L_2) for all L_1, L_2 > 0 and p > 0 (line 6356)."
+    - source: "Theorem 1.4(2) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.flatTorus_pell_disproof"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Explicit Pell covering disproof on T(1) -> T(sqrt(2)) for all p > 0: exact energy (((sqrt(2) - 1)^k)/sqrt(2))^p -> 0 with no smooth conformal immersion (line 6369)."
+    - source: "Theorem 1.4(3) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.flatTorus_diffeo_energy_isLeast"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Exact attained global minimum of E_p over Diff_+^infinity(T(L_1), T(L_2)) for all p >= 1, vanishing iff L_2 = L_1 or L_1 L_2 = 1 (line 6392)."
+    - source: "Theorem 1.4(4) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.flatTorus_bounded_degree_rigidity"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Sharp bounded-degree conformal L^p rigidity on flat two-tori for all p >= 1 and D >= 1: attained global minimum over {|deg f| <= D} vanishing iff a conformal immersion of degree in (0, D] exists (line 6405)."
+    - source: "Theorem 1.3(1) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.roundSphere_volume"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Exact Riemannian volume Vol(S^d, g_0) = 2 pi^((d+1)/2) / Gamma((d+1)/2) and unit south-pole volume ratio for the round sphere in all d >= 2 (line 7557)."
+    - source: "Theorem 1.3(2) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.untwisted_mobius_superhalf_limit"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Exact south-pole bubble limit of lambda^(d - p) E_p(psi_lambda) for all p > d/2 and critical conformal limit delta_S^d rho_S Vol(S^d, g_0) at p = d (line 7568)."
+    - source: "Theorem 1.3(3) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.untwisted_mobius_critical_half_limit"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Exact logarithmic critical limit of (lambda^(d/2) / log lambda) E_{d/2}(psi_lambda) = (2^(d+1) pi^(d/2) / Gamma(d/2)) delta_S^(d/2) rho_S (line 7588)."
+    - source: "Theorem 1.3(4) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.untwisted_mobius_subhalf_limit"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Exact global singular-integral limit of lambda^p E_p(psi_lambda) in the sub-half regime 0 < p < d/2 (line 7605)."
+    - source: "Theorem 1.3(5) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.untwisted_mobius_tendsto_zero_iff"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Exact untwisted Mobius vanishing criterion E_p(psi_lambda) -> 0 iff p < d or delta_S = 0, and divergence E_p(psi_lambda) -> +infinity for p > d when delta_S > 0 (line 7619)."
+    - source: "Theorem 1.3(5) (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.deformedSphere_southPole_invariants_and_divergence"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Closed-form south-pole invariants delta_S = (1/2) sqrt((d - 1)/d) and rho_S = 2 on the deformed sphere (d >= 3), with supercritical untwisted divergence (line 7633)."
+    - source: "Theorem 1.5 (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.mathoverflow_292695_closed_all_dim"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Unified closed connected oriented Riemannian non-rigidity theorem in every dimension d >= 2 and every exponent p > 0 (line 7671)."
+    - source: "Theorem 1.5 (paper/mathoverflow_292695.tex)"
+      lean: "Mathoverflow292695.mathoverflow_292695_disproof"
+      module: "Mathoverflow292695"
+      status: "proved"
+      note: "Negative resolution of MathOverflow Question 292695 on supercritical (p > d) conformal L^p rigidity of compact connected oriented Riemannian manifolds (line 7706)."

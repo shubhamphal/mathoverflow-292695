@@ -1,0 +1,877 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage[textwidth=6.1in,textheight=8.6in,centering]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,longtable}
+\usepackage{xurl}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\raggedbottom
+\allowdisplaybreaks
+
+\newcommand{\leandecl}[1]{{\footnotesize\texttt{#1}}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+
+\title[Conformal $L^p$ Non-Rigidity and Bounded-Degree Torus Dichotomy]{Conformal \texorpdfstring{$L^p$}{Lp} Non-Rigidity, Twisted M\"obius Concentration, and Bounded-Degree Torus Dichotomy on Closed Riemannian Manifolds}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 53C24, 53C18; Secondary 49J45, 30C65, 58D17}
+\keywords{Conformal $L^p$ rigidity, conformal distortion energy, Reshetnyak rigidity, Weyl conformal curvature tensor, Cotton tensor, M\"obius dilations, logarithmic whitening diffeomorphism, stereographic Beta asymptotics, flat two-tori, bounded-degree rigidity, Lean 4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+We resolve in the negative an open problem posed on MathOverflow by Asaf Shachar (question 292695, 11 February 2018) asking whether, for compact connected oriented $d$-dimensional Riemannian manifolds $(\mathcal{M}, \mathfrak{g})$ and $(\mathcal{N}, \mathfrak{h})$ with $d \ge 2$ and supercritical exponent $p > d$, vanishing of the conformal $L^p$ distortion energy infimum $\inf_{f \in \mathcal{F}} E_p(f) = 0$, for $E_p(f) = \int_{\mathcal{M}} \mathrm{dist}^p(df_x, \mathrm{CO}(\mathfrak{g}_x, \mathfrak{h}_{f(x)}))\,\mathrm{dVol}_{\mathfrak{g}}$ across the nonempty class of smooth immersions, implies the existence of a smooth conformal immersion $\mathcal{M} \to \mathcal{N}$. Conformal $L^p$ rigidity fails on closed connected oriented manifolds in every dimension $d \ge 2$ and for every exponent $p > 0$, through two distinct geometric mechanisms. First, for every $d \ge 2$, every $p > 0$, and every smooth metric $\mathfrak{g}$ compatible with the oriented stereographic atlas on the closed sphere $\mathbb{S}^d$, precomposing the conformal M\"obius dilations $\psi_\lambda$ with a global orientation-preserving logarithmic-whitening diffeomorphism $\Phi \in \mathrm{Diff}_+^\infty(\mathbb{S}^d)$ that normalizes $\mathfrak{g}$ to first order at the south pole forces $E_p(\psi_\lambda \circ \Phi)$ to decay at rate $O(\lambda^{-d})$ for $p > d$, $O(\lambda^{-d} \log \lambda)$ for $p = d$, and $O(\lambda^{-p})$ for $0 < p < d$; equipping $\mathbb{S}^d$ ($d \ge 3$) with an explicit smooth metric carrying a nonvanishing Cotton tensor ($d = 3$) or Weyl tensor ($d \ge 4$) at the north pole rules out even local conformal immersions into the round sphere while keeping the infimum over surjective orientation-preserving diffeomorphisms equal to zero. Second, answering a follow-up question of C M on the same post, we establish the exact three-regime asymptotic expansion of the untwisted energy $E_p(\psi_\lambda)$ across the critical exponents $p = d/2$ and $p = d$, proving that $E_p(\psi_\lambda) \to 0$ if and only if $p < d$ or the south-pole distortion $\delta_S$ vanishes, while $E_p(\psi_\lambda) \sim c_{d,p}\,\delta_S^p\,\rho_S\,\lambda^{p-d} \to +\infty$ whenever $p > d$ and $\delta_S > 0$. Third, for $d = 2$ we establish a complete dichotomy between arbitrary rectangular flat tori $\mathbb{T}(L_1)$ and $\mathbb{T}(L_2)$: a smooth conformal immersion exists if and only if $L_2/L_1 \in \mathbb{Q}$ or $L_1 L_2 \in \mathbb{Q}$, unbounded-degree Diophantine and Pell covering immersions drive $E_p$ (and the uniform distortion) to zero for all $L_1, L_2, p > 0$, yet for all $p \ge 1$ the energy attains its exact global minimum over $\mathrm{Diff}_+^\infty$ and over every bounded-degree immersion class $\{0 < |\deg f| \le D\}$, restoring strict conformal $L^p$ rigidity at bounded degree. All definitions, curvature obstructions, analytic estimates, and main theorems are formalized and machine-verified in Lean 4 with Mathlib without additional axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Statement of Main Results}
+
+\subsection{The problem, fiberwise formulation, and relation to prior work}
+
+On 11 February 2018, Asaf Shachar posed the problem \emph{Conformal $L^p$ rigidity of Riemannian manifolds} on MathOverflow \cite{Sha18}. Let $(\mathcal{M}, \mathfrak{g})$ and $(\mathcal{N}, \mathfrak{h})$ be compact, connected, oriented, smooth $d$-dimensional Riemannian manifolds (possibly with boundary), where $d \ge 2$, and suppose that the set $\mathcal{F}$ of smooth immersions $f \colon \mathcal{M} \to \mathcal{N}$ is nonempty. For each $x \in \mathcal{M}$, let $\mathrm{CO}(\mathfrak{g}_x, \mathfrak{h}_{f(x)}) \subset \mathrm{Hom}(T_x \mathcal{M}, T_{f(x)} \mathcal{N})$ denote the open cone of orientation-preserving conformal linear isomorphisms, namely the positive scalar multiples $c R$ with $c > 0$ and $R \in \mathrm{SO}(\mathfrak{g}_x, \mathfrak{h}_{f(x)})$, written in shorthand in \cite{Sha18} as $\mathrm{CO}(\mathfrak{g}, f^* h)$. Equip $\mathrm{Hom}(T_x \mathcal{M}, T_{f(x)} \mathcal{N})$ with the intrinsic Hilbert--Schmidt norm $\|A\|_{\mathfrak{g}_x, \mathfrak{h}_{f(x)}} := (\mathrm{tr}(\mathfrak{g}_x^{-1} A^{\mathsf{T}} \mathfrak{h}_{f(x)} A))^{1/2}$, set
+
+\[
+\delta_{\mathfrak{g}, \mathfrak{h}}(f)(x) := \mathrm{dist}\bigl(df_x,\, \mathrm{CO}(\mathfrak{g}_x, \mathfrak{h}_{f(x)})\bigr) = \inf_{L \in \mathrm{CO}(\mathfrak{g}_x, \mathfrak{h}_{f(x)})} \|df_x - L\|_{\mathfrak{g}_x, \mathfrak{h}_{f(x)}},
+\]
+
+and for $p > 0$ define the conformal $L^p$ distortion energy
+
+\[
+E_p(f) = E_p^{\mathfrak{g}, \mathfrak{h}}(f) := \int_{\mathcal{M}} \mathrm{dist}^p\bigl(df_x,\, \mathrm{CO}(\mathfrak{g}_x, \mathfrak{h}_{f(x)})\bigr)\,\mathrm{dVol}_{\mathfrak{g}}.
+\]
+
+Shachar asked in \cite{Sha18} whether, in the supercritical regime $p > d$ in which $W^{1,p}(\mathcal{M}, \mathcal{N})$ embeds into $C^0(\mathcal{M}, \mathcal{N})$, the vanishing of the energy infimum
+
+\[
+\inf_{f \in \mathcal{F}} E_p(f) = 0
+\]
+
+forces the existence of a smooth conformal immersion $f \colon \mathcal{M} \to \mathcal{N}$ (meaning $f^* \mathfrak{h} = c^2 \mathfrak{g}$ for a smooth strictly positive function $c \colon \mathcal{M} \to (0, \infty)$). In the sole comment on \cite{Sha18} (comment 726427, 12 February 2018), C M focused on the family of conformal M\"obius dilations $\psi_\lambda \colon \mathbb{S}^d \to \mathbb{S}^d$ discussed in the question---which fix two antipodal poles, expand one hemisphere while collapsing the rest of $\mathbb{S}^d$ toward the opposite pole, and satisfy $E_p(\psi_\lambda) = 0$ when both copies of $\mathbb{S}^d$ carry the round metric $g_\circ$---and asked what happens to $E_p(\psi_\lambda)$ as $\lambda \to \infty$ when the domain sphere is instead equipped with a smooth metric $\mathfrak{g}$ not conformal to $g_\circ$, observing that a counterexample would follow if $E_p(\psi_\lambda) \to 0$.
+
+Before stating our results, we situate the problem within both the geometric rigidity literature and the distinction between manifolds with boundary and closed manifolds.
+
+\begin{enumerate}
+\item \textbf{Contrast with isometric Reshetnyak rigidity and Euclidean conformal stability.} On bounded Euclidean domains $\Omega \subset \mathbb{R}^d$, classical Reshetnyak rigidity states that $\int_\Omega \mathrm{dist}^p(df, \mathrm{SO}_d)\,dx = 0$ selects a single rigid motion, and its quantitative stability underlies nonlinear elasticity; for compact Riemannian manifolds $(\mathcal{M}, \mathfrak{g})$ and $(\mathcal{N}, \mathfrak{h})$, Kupferman and Shachar \cite{KS16}, Kupferman, Maor, and Shachar \cite{KMS19}, and Maor and Shachar \cite{MS19} proved that replacing $\mathrm{CO}(\mathfrak{g}_x, \mathfrak{h}_{f(x)})$ by the compact fiber $\mathrm{SO}(\mathfrak{g}_x, \mathfrak{h}_{f(x)})$ yields \emph{positive} $L^p$ rigidity: if $\inf_f \int_{\mathcal{M}} \mathrm{dist}^p(df_x, \mathrm{SO}(\mathfrak{g}_x, \mathfrak{h}_{f(x)}))\,\mathrm{dVol}_{\mathfrak{g}} = 0$, then a uniform $W^{1,p}$ bound holds automatically (because $\mathrm{SO}$ has fixed norm $\sqrt{d}$), every minimizing sequence admits a weakly convergent subsequence whose limit is an isometric immersion, and curvature mismatches yield strictly positive energy gaps. On Euclidean domains in dimension $d \ge 3$, Reshetnyak \cite{Res70} established stability for Liouville's conformal theorem when maps are uniformly bounded away from collapse, while Iwaniec and Martin \cite{IM93}, Faraco and Zhong \cite{FZ05}, and Shachar \cite{Sha21b} developed sharp $\mathrm{CO}_d$ quasiregular and Sobolev-minor regularity under controlled distortion or bounded $W^{1,p}$ norms (noting that $\overline{\mathrm{CO}_d} = \mathrm{CO}_d \cup \{0\}$ contains the zero matrix, and Faraco and Zhong \cite{FZ05} established rigidity for $\mathrm{CO}_d$-inclusions under strict superlinear cofactor/Jacobian control). In dimension $d = 2$, Shachar \cite{Sha21a} proved on Euclidean domains that weak $W^{1,2}$ limits of sequences with nonnegative Jacobian and $\int \mathrm{dist}^2(d\phi_n, \mathrm{CO}_2)\,dx \to 0$ are weakly conformal. However, because $\mathrm{CO}(\mathfrak{g}_x, \mathfrak{h}_{f(x)})$ is an unbounded positive cone with $0 \in \overline{\mathrm{CO}(\mathfrak{g}_x, \mathfrak{h}_{f(x)})}$, the condition $E_p(f_n) \to 0$ confers \emph{neither} an upper bound on $\|df_n\|_{L^p}$ (allowing point concentration and unbounded covering degree) \emph{nor} a lower bound preventing $df_n \to 0$ almost everywhere (allowing collapse of the complement of a single point).
+\item \textbf{Elementary boundary shrinking versus closed-manifold geometry.} When $\mathcal{M}$ is allowed to have nonempty boundary---for example, the closed unit ball $\overline{B^d} \subset \mathbb{R}^d$ equipped with a non-conformally-flat metric $\mathfrak{g}$ and mapped into $(\overline{B^d}, \delta)$ or into a single chart of any $(\mathcal{N}, \mathfrak{h})$---the trivial radial contractions $f_\varepsilon(u) = \varepsilon u$ ($\varepsilon \downarrow 0^+$) are smooth embeddings satisfying $\mathrm{dist}(df_\varepsilon(u), \mathrm{CO}(\mathfrak{g}_u, \delta)) \le \|df_\varepsilon(u)\|_{\mathfrak{g}_u, \delta} = O(\varepsilon)$ uniformly on $\overline{B^d}$ (because $0 \in \overline{\mathrm{CO}}$), so $E_p(f_\varepsilon) = O(\varepsilon^p) \to 0$ for every $p > 0$ (and $E_p(f_\varepsilon) = O(\varepsilon^{2p})$ after inserting the constant whitening matrix $\mathfrak{g}(0)^{-1/2}$). Such contractions exploit the free boundary of $\mathcal{M}$ to collapse the entire image $\mathcal{M}$ into a point while dropping the differential uniformly to zero. On \textbf{closed} (compact, boundaryless) connected oriented manifolds $\mathcal{M}$ and $\mathcal{N}$, by contrast, every smooth immersion $f \colon \mathcal{M} \to \mathcal{N}$ is an open and closed map, hence a surjective finite-sheeted smooth covering map of nonzero integer degree, and its conformal scale cannot vanish everywhere because $\int_{\mathcal{M}} |\det df_x|\,\mathrm{dVol} = |\deg(f)|\,\mathrm{Vol}(\mathcal{N}) \ge \mathrm{Vol}(\mathcal{N}) > 0$. Indeed, by H\"older's inequality this volume constraint forces $\sup_{\mathcal{M}} \|df_x\| \not\to 0$ and keeps every minimizing sequence genuinely global.
+\item \textbf{Resolution on closed manifolds across all dimensions and exponents.} Even when both $(\mathcal{M}, \mathfrak{g})$ and $(\mathcal{N}, \mathfrak{h})$ are closed connected oriented manifolds and $\mathcal{F}$ is restricted to orientation-preserving immersions, conformal $L^p$ rigidity fails for \emph{every} integer $d \ge 2$ and \emph{every} real exponent $p > 0$:
+\begin{itemize}
+\item In all dimensions $d \ge 3$ (and as a universal energy-vanishing theorem already for $d \ge 2$), rigidity fails even within the group $\mathrm{Diff}_+^\infty(\mathbb{S}^d)$ of \emph{surjective orientation-preserving smooth diffeomorphisms} of degree $1$. While C M's untwisted family $\psi_\lambda$ actually diverges as $\lambda^{p-d} \to +\infty$ for $p > d$ whenever $\delta_S > 0$, twisting $\psi_\lambda$ on the right by a global orientation-preserving diffeomorphism $\Phi \in \mathrm{Diff}_+^\infty(\mathbb{S}^d)$ that whitens $\mathfrak{g}$ at the south pole eliminates the zero-order distortion at the concentration center; first-order Taylor smoothness of $\Phi^* \mathfrak{g}$ then wins against the Jacobian blow-up $\lambda$ by a full factor $\lambda^{-1}$ on the $O(\lambda^{-1})$ bubble scale, producing universal decay $E_p(\psi_\lambda \circ \Phi) = O(\lambda^{-d}) \to 0$ for all $p > d$, while nonvanishing Cotton ($d = 3$) or Weyl ($d \ge 4$) curvature at the north pole forbids any local conformal immersion on any open neighborhood of the north pole.
+\item In dimension $d = 2$, every closed oriented Riemannian surface admits isothermal coordinates and $\mathbb{S}^2$ carries a unique conformal structure by uniformization, so any counterexample on closed surfaces must have positive genus; moreover, on closed flat $2$-tori $(\mathbb{T}(L_1), \mathfrak{g}_{L_1})$ and $(\mathbb{T}(L_2), \mathfrak{g}_{L_2})$ with $p \ge 1$, conformal $L^p$ rigidity \emph{holds} within $\mathrm{Diff}_+^\infty$ and within every bounded-degree class $\{|\deg f| \le D\}$. Nevertheless, among all orientation-preserving smooth immersions, Diophantine simultaneous approximation of the aspect ratio by rational pairs $(m_1, m_2)$ produces unbounded-degree covering immersions whose pointwise distortion is \emph{spatially constant} and tends uniformly to $0$, driving $E_p \to 0$ for every $p > 0$ even when $L_2/L_1 \notin \mathbb{Q}$ and $L_1 L_2 \notin \mathbb{Q}$ forbid any conformal immersion of either orientation.
+\end{itemize}
+\end{enumerate}
+
+\subsection{Summary of main theorems}
+
+We formalize smooth oriented $d$-dimensional Riemannian manifold structures (\leandecl{OrientedRiemannianStructure}) modeled on the closed half-space $\mathbb{H}^d := \{x \in \mathbb{R}^d : x_0 \ge 0\}$ (\leandecl{HalfSpace}), where closedness (empty boundary, \leandecl{IsClosedManifold}) means that every chart takes values strictly in the open interior $\{x_0 > 0\}$. All algebraic, analytic, and differential-geometric results below are established completely from first principles.
+
+Our first group of results gives the intrinsic chart invariance, cone geometry, and exact all-dimension signed-singular-value formula for $\mathrm{dist}(A, \mathrm{CO}(G, H))$, together with the two-dimensional closed form and global convexity of $A \mapsto \mathrm{dist}^p(A, \mathrm{CO}(I_2, I_2))$ for $p \ge 1$. For $A \in M_d(\mathbb{R})$ with $d \ge 1$, let $\sigma_0(A) \ge \sigma_1(A) \ge \dots \ge \sigma_{d-1}(A) \ge 0$ denote the singular values of $A$ in nonincreasing order (\leandecl{singularValues}), and define the signed singular trace (\leandecl{signedSingularTrace})
+
+\[
+\tau_+(A) := \begin{cases} \sum_{k=0}^{d-1} \sigma_k(A), & \det A \ge 0, \\ \bigl(\sum_{k=0}^{d-2} \sigma_k(A)\bigr) - \sigma_{d-1}(A), & \det A < 0. \end{cases}
+\]
+
+\begin{theorem}[Fiberwise conformal distance, signed-SVD identity, and planar convexity]
+Let $d \ge 1$ (with $d \ge 2$ in part (3)) and let $G, H \in M_d(\mathbb{R})$ be symmetric positive-definite matrices.
+\begin{enumerate}
+\item For all $J_1, J_2 \in M_d(\mathbb{R})$ with $\det J_1 > 0$ and $\det J_2 > 0$ and every $A \in M_d(\mathbb{R})$, putting $G' = J_1^{\mathsf{T}} G J_1$ and $H' = J_2^{\mathsf{T}} H J_2$ gives the identity $\mathrm{dist}(J_2^{-1} A J_1, \mathrm{CO}(G', H')) = \mathrm{dist}(A, \mathrm{CO}(G, H))$. Consequently, the pointwise distortion $\delta_{\mathfrak{g}, \mathfrak{h}}(f)(x)$ is independent of the choice of oriented charts at $x$ and $f(x)$.
+\item The function $A \mapsto \mathrm{dist}(A, \mathrm{CO}(G, H))$ satisfies $0 \le \mathrm{dist}(A, \mathrm{CO}(G, H)) \le \|A\|_{G, H}$, is $1$-Lipschitz in $\|\cdot\|_{G, H}$, is positively $1$-homogeneous (so that $\mathrm{dist}(t A, \mathrm{CO}(G, H)) = t\,\mathrm{dist}(A, \mathrm{CO}(G, H))$ for all $t \ge 0$), satisfies $\mathrm{dist}(0, \mathrm{CO}(G, H)) = 0$, and satisfies $\mathrm{dist}(A, \mathrm{CO}(G, H)) = 0$ if and only if $A = 0$ or $A \in \mathrm{CO}(G, H)$.
+\item On Euclidean space ($G = H = I_d$), for every $A \in M_d(\mathbb{R})$, one has $\tau_+(A) = \sup_{R \in \mathrm{SO}_d} \mathrm{tr}(A^{\mathsf{T}} R) \ge 0$, the supremum is attained by some $R_* \in \mathrm{SO}_d$, and
+
+\begin{gather*}
+\mathrm{dist}^2\bigl(A, \mathrm{CO}(I_d, I_d)\bigr) = \|A\|_{\mathrm{F}}^2 - \frac{\tau_+(A)^2}{d}, \\ \|A\|_{\mathrm{F}}^2 := \sum_{i,j=0}^{d-1} A_{ij}^2.
+\end{gather*}
+\item When $d = 2$, for every $A \in M_2(\mathbb{R})$ (regardless of the sign of $\det A$),
+
+\begin{align*}
+\mathrm{dist}^2\bigl(A, \mathrm{CO}(I_2, I_2)\bigr) &= \frac{(A_{00} - A_{11})^2 + (A_{01} + A_{10})^2}{2} \\
+&= \frac{\|A\|_{\mathrm{F}}^2 - 2\det A}{2},
+\end{align*}
+hence the map $A \mapsto \mathrm{dist}(A, \mathrm{CO}(I_2, I_2))$ is a convex seminorm on $M_2(\mathbb{R})$ and $A \mapsto \mathrm{dist}^p(A, \mathrm{CO}(I_2, I_2))$ is convex on $M_2(\mathbb{R})$ for every real $p \ge 1$.
+\end{enumerate}
+\end{theorem}
+
+Our second theorem establishes both explicit zero-citation curvature obstructions to local conformal flatness in dimensions $d \ge 4$ (Weyl \cite{Wey18}, Schouten \cite{Sch21}) and $d = 3$ (Cotton \cite{Cot99}, Schouten \cite{Sch21}) and universal all-regime energy decay and non-rigidity over $\mathrm{Diff}_+^\infty(\mathbb{S}^d)$. Fix a smooth radial cutoff $\chi \colon \mathbb{R} \to [0, 1]$ (\leandecl{radialCutoff}) equal to $1$ on $(-\infty, 1/4]$ and $0$ on $[3/4, \infty)$. On $\mathbb{R}^d$ ($d \ge 4$) and $\mathbb{R}^3$ respectively, define the smooth compactly perturbed diagonal metrics (\leandecl{weylObstructionMetric}, \leandecl{cottonObstructionMetric})
+
+\begin{gather*}
+h^{\mathrm{W}}_d(u) := \mathrm{diag}\bigl(1 + \tfrac{1}{2}\chi(|u|^2) u_2^2,\, 1, \ldots, 1\bigr), \\ h^{\mathrm{C}}(u) := \mathrm{diag}\bigl(1 + \tfrac{1}{6}\chi(|u|^2) u_1 u_2^2,\, 1, 1\bigr).
+\end{gather*}
+
+On the closed unit sphere $\mathbb{S}^d = \{x \in \mathbb{R}^{d+1} : \sum_{i=0}^d x_i^2 = 1\}$ (\leandecl{UnitSphere}) with south pole $S = (-1, 0, \ldots, 0)$ (\leandecl{southPole}) and north pole $N = (1, 0, \ldots, 0)$ (\leandecl{northPole}), let $g_\circ$ denote the standard oriented round metric of constant sectional curvature $1$ (\leandecl{IsRoundSphere}), and for $d \ge 3$ let $\mathfrak{g}_d^{\mathrm{def}}$ (\leandecl{IsDeformedSphere}) be the smooth oriented metric agreeing in raw north stereographic coordinates on $\{|w| \le 1\}$ with $\frac{4}{(1+|w|^2)^2} h^{\mathrm{C}}(w)$ ($d = 3$) or $\frac{4}{(1+|w|^2)^2} h^{\mathrm{W}}_d(w)$ ($d \ge 4$), and in raw south stereographic coordinates on $\{|u| \le 1\}$ with the disjoint anisotropic bump $\frac{4}{(1+|u|^2)^2}\,\mathrm{diag}(1 + 3\chi(|u|^2), 1, \ldots, 1)$ (both smoothly equal to $g_\circ$ across the annulus $\{3/4 \le |u|^2 \le 4/3\}$). For $\lambda > 0$, let $\psi_\lambda \colon \mathbb{S}^d \to \mathbb{S}^d$ (\leandecl{mobiusDilation}) be the conformal M\"obius dilation
+
+\begin{gather*}
+\psi_\lambda(x)_0 := \frac{\lambda^2(1 + x_0) - (1 - x_0)}{(1 - x_0) + \lambda^2(1 + x_0)}, \\ \psi_\lambda(x)_{j+1} := \frac{2\lambda x_{j+1}}{(1 - x_0) + \lambda^2(1 + x_0)} \quad (0 \le j < d),
+\end{gather*}
+
+which represents $u \mapsto \lambda u$ in south stereographic coordinates and $w \mapsto \lambda^{-1} w$ in north stereographic coordinates.
+
+\begin{theorem}[Curvature obstructions and twisted sphere disproof]
+\begin{enumerate}
+\item For every $d \ge 4$, the Weyl tensor of $h^{\mathrm{W}}_d$ at the origin satisfies $W_{0202}(h^{\mathrm{W}}_d)(0) = -\frac{d - 3}{2(d - 1)} \ne 0$, and there exist no open neighborhood $U$ of $0 \in \mathbb{R}^d$, smooth map $\varphi \colon U \to \mathbb{R}^d$, and smooth positive functions $\alpha \in C^\infty(U)$ and $\beta \in C^\infty(\varphi(U))$ with $(d\varphi_u)^{\mathsf{T}}(\beta(\varphi(u)) I_d)\,d\varphi_u = \alpha(u) h^{\mathrm{W}}_d(u)$ for every $u \in U$.
+\item For $d = 3$, the Cotton tensor $C_{ijk} = \nabla_k P_{ij} - \nabla_j P_{ik}$ of $h^{\mathrm{C}}$ at the origin satisfies $C_{001}(h^{\mathrm{C}})(0) = -\frac{1}{12} \ne 0$, and there exist no open neighborhood $U$ of $0 \in \mathbb{R}^3$, smooth map $\varphi \colon U \to \mathbb{R}^3$, and positive functions $\alpha \in C^\infty(U)$, $\beta \in C^\infty(\varphi(U))$ satisfying $(d\varphi_u)^{\mathsf{T}}(\beta(\varphi(u)) I_3)\,d\varphi_u = \alpha(u) h^{\mathrm{C}}(u)$ for all $u \in U$.
+\item For every $d \ge 2$, every smooth oriented Riemannian metric $\mathfrak{g}$ on $\mathbb{S}^d$ compatible with the stereographic atlas (\leandecl{HasStereographicAtlas}), and every round metric $g_\circ$ (\leandecl{IsRoundSphere}), there is a smooth orientation-preserving diffeomorphism $\Phi$ in $\mathrm{Diff}_+^\infty((\mathbb{S}^d, \mathfrak{g}), (\mathbb{S}^d, \mathfrak{g}))$ fixing both poles $S$ and $N$ with $\psi_\lambda \circ \Phi \in \mathrm{Diff}_+^\infty((\mathbb{S}^d, \mathfrak{g}), (\mathbb{S}^d, g_\circ))$ for all $\lambda > 0$ and, for every $p > 0$, there exists $C = C(d, p, \mathfrak{g}) > 0$ such that for all $\lambda \ge 2$,
+
+\[
+E_p^{\mathfrak{g}, g_\circ}(\psi_\lambda \circ \Phi) \le \begin{cases} C\,\lambda^{-d}, & p > d, \\ C\,\lambda^{-d} \log \lambda, & p = d, \\ C\,\lambda^{-p}, & 0 < p < d. \end{cases}
+\]
+In particular, for every $d \ge 2$, every $p > 0$, and every such metric $\mathfrak{g}$,
+
+\begin{align*}
+\inf_{f \in \mathrm{Diff}_+^\infty((\mathbb{S}^d, \mathfrak{g}), (\mathbb{S}^d, g_\circ))} E_p^{\mathfrak{g}, g_\circ}(f) &= \inf_{f \in \mathcal{F}((\mathbb{S}^d, \mathfrak{g}), (\mathbb{S}^d, g_\circ))} E_p^{\mathfrak{g}, g_\circ}(f) \\
+&= 0.
+\end{align*}
+\item For every $d \ge 3$ and every $p > 0$, the closed connected oriented spheres $(\mathbb{S}^d, \mathfrak{g}_d^{\mathrm{def}})$ and $(\mathbb{S}^d, g_\circ)$ satisfy $\mathrm{Diff}_+^\infty \ne \emptyset$ and $\inf_{\mathrm{Diff}_+^\infty} E_p = \inf_{\mathcal{F}} E_p = 0$, yet admit no smooth conformal immersion $(\mathbb{S}^d, \mathfrak{g}_d^{\mathrm{def}}) \to (\mathbb{S}^d, g_\circ)$ of either orientation.
+\end{enumerate}
+\end{theorem}
+
+Our third theorem gives the complete, sharp asymptotic solution to C M's question for the untwisted M\"obius dilations $\psi_\lambda \colon (\mathbb{S}^d, \mathfrak{g}) \to (\mathbb{S}^d, g_\circ)$ across all $d \ge 2$ and all $p > 0$, demonstrating the double phase transition at $p = d/2$ and $p = d$ and explaining why the whitening twist $\Phi$ in Theorem~1.2(3) is structurally indispensable for $p \ge d$. Let $\delta_S := \delta_{\mathfrak{g}, g_\circ}(\mathrm{id})(S)$ be the intrinsic south-pole distortion of the identity map and let $\rho_S := 2^{-d}\sqrt{\det G_S(0)} > 0$ (\leandecl{southVolumeRatio}) be the intrinsic Riemannian volume-density ratio $(\mathrm{dVol}_{\mathfrak{g}} / \mathrm{dVol}_{g_\circ})(S)$.
+
+\begin{theorem}[Stereographic Beta identity, exact untwisted M\"obius phase transitions, and supercritical divergence]
+Let $d \ge 2$, let $g_\circ$ satisfy \leandecl{IsRoundSphere} for dimension $d$, and let $\mathfrak{g}$ be any smooth oriented Riemannian structure on $\mathbb{S}^d$ satisfying \leandecl{HasStereographicAtlas} for dimension $d$.
+\begin{enumerate}
+\item For every $q > d/2$, $\int_{\mathbb{R}^d} (1 + |y|^2)^{-q}\,dy = \pi^{d/2}\Gamma(q - d/2)/\Gamma(q)$, and $\mathrm{Vol}(\mathbb{S}^d, g_\circ) = 2\pi^{(d+1)/2}/\Gamma((d+1)/2)$ with $\rho_S(g_\circ) = 1$.
+\item (South-pole bubble regime $p > d/2$, including $p = d$.) For every $p > d/2$,
+
+\[
+\lim_{\lambda \to \infty} \lambda^{d - p}\,E_p^{\mathfrak{g}, g_\circ}(\psi_\lambda) = \frac{2^d \pi^{d/2} \Gamma(p - d/2)}{\Gamma(p)}\,\delta_S^p\,\rho_S,
+\]
+and at the conformal exponent $p = d$, by Legendre's duplication formula,
+
+\[
+\lim_{\lambda \to \infty} E_d^{\mathfrak{g}, g_\circ}(\psi_\lambda) = \delta_S^d\,\rho_S\,\mathrm{Vol}(\mathbb{S}^d, g_\circ).
+\]
+\item (Critical half-dimensional regime $p = d/2$.)
+
+\[
+\lim_{\lambda \to \infty} \frac{\lambda^{d/2}}{\log \lambda}\,E_{d/2}^{\mathfrak{g}, g_\circ}(\psi_\lambda) = \frac{2^{d+1} \pi^{d/2}}{\Gamma(d/2)}\,\delta_S^{d/2}\,\rho_S.
+\]
+\item (Global singular-integral regime $0 < p < d/2$.) For every $0 < p < d/2$,
+
+\[
+\lim_{\lambda \to \infty} \lambda^p\,E_p^{\mathfrak{g}, g_\circ}(\psi_\lambda) = \int_{\mathbb{S}^d} \Bigl(\frac{2}{1 + x_0}\Bigr)^p \delta_{\mathfrak{g}, g_\circ}(\mathrm{id})(x)^p\,\mathrm{dVol}_{\mathfrak{g}}(x).
+\]
+\item (Exact collapse criterion.) For every $p > 0$, $\lim_{\lambda \to \infty} E_p^{\mathfrak{g}, g_\circ}(\psi_\lambda) = 0$ if and only if $p < d$ or $\delta_S = 0$; conversely, whenever $p > d$ and $\delta_S > 0$, $\lim_{\lambda \to \infty} E_p^{\mathfrak{g}, g_\circ}(\psi_\lambda) = +\infty$. On $(\mathbb{S}^d, \mathfrak{g}_d^{\mathrm{def}})$ ($d \ge 3$), one has the closed-form invariants $\delta_S = \frac{1}{2}\sqrt{(d - 1)/d} > 0$ and $\rho_S = 2$, so $E_p(\psi_\lambda) \to +\infty$ for all $p > d$, $E_d(\psi_\lambda) \to 2\bigl(\frac{1}{2}\sqrt{(d-1)/d}\bigr)^d \mathrm{Vol}(\mathbb{S}^d, g_\circ) > 0$, and $E_p(\psi_\lambda) \to 0$ for all $0 < p < d$.
+\end{enumerate}
+\end{theorem}
+
+Our fourth theorem resolves the two-dimensional closed case on the rectangular flat tori $\mathbb{T}(L) = (\mathbb{S}^1 \times \mathbb{S}^1, du_0^2 + L^2 du_1^2)$ (\leandecl{FlatTorus}, \leandecl{IsFlatTorus}) with $L > 0$, proving the exact conformal immersibility criterion, universal unbounded-degree vanishing (with explicit exponentially decaying Pell coverings \leandecl{pellCovering}), and exact convexity/Jensen rigidity for both $\mathrm{Diff}_+^\infty$ and arbitrary bounded-degree immersion classes. For a continuous map $f \colon \mathbb{T}^2 \to \mathbb{T}^2$, let $M_f \in M_2(\mathbb{Z})$ (\leandecl{torusLinearMap}) denote its induced $\pi_1$-endomorphism and $\deg(f) := \det(M_f) \in \mathbb{Z}$ (\leandecl{torusDegree}) its topological degree; for $M \in M_2(\mathbb{Z})$, let $f_M \colon \mathbb{T}^2 \to \mathbb{T}^2$ (\leandecl{torusMapOfMatrix}) be the induced linear torus endomorphism. Define $(p_k, q_k) \in \mathbb{N}^2$ (\leandecl{pellPair}) by $(p_0, q_0) = (1, 0)$ and $(p_{k+1}, q_{k+1}) = (p_k + 2 q_k, p_k + q_k)$, and set $f_k := f_{\mathrm{diag}(p_k, q_k)}$ (\leandecl{pellCovering}).
+
+\begin{theorem}[Closed flat-torus conformal classification, Pell disproof, exact $\mathrm{Diff}_+^\infty$ minimum, and bounded-degree rigidity]
+Let $L_1, L_2 > 0$, and let $\mathfrak{g}_{L_1}$, $\mathfrak{g}_{L_2}$ satisfy \leandecl{IsFlatTorus} with aspect ratios $L_1$ and $L_2$, respectively.
+\begin{enumerate}
+\item (Rationality criterion.) A smooth conformal immersion $(\mathbb{T}^2, \mathfrak{g}_{L_1}) \to (\mathbb{T}^2, \mathfrak{g}_{L_2})$ exists if and only if
+
+\[
+\frac{L_2}{L_1} \in \mathbb{Q} \qquad \text{or} \qquad L_1 L_2 \in \mathbb{Q}.
+\]
+(Both branches are necessary: when $L_1 = 2^{1/4}$ and $L_2 = 2^{-1/4}$, $L_2/L_1 = 2^{-1/2} \notin \mathbb{Q}$ while $L_1 L_2 = 1 \in \mathbb{Q}$, and the quarter-turn $f_{[[0,-1],[1,0]]}$ is an orientation-preserving conformal diffeomorphism.)
+\item (Universal unbounded-degree collapse and Pell coverings.) For every $L_1, L_2 > 0$ and every $p > 0$, the infimum of $E_p^{\mathfrak{g}_{L_1}, \mathfrak{g}_{L_2}}(f)$ over orientation-preserving smooth immersions (and hence over all smooth immersions) is $0$. Specializing to $(L_1, L_2) = (1, \sqrt{2})$, for every $k \ge 1$ one has $p_k^2 - 2 q_k^2 = (-1)^k$, $f_k$ is an orientation-preserving smooth immersion of degree $p_k q_k \ge 1$ with exact energy
+
+\[
+E_p^{\mathfrak{g}_1, \mathfrak{g}_{\sqrt{2}}}(f_k) = \Bigl(\frac{(\sqrt{2} - 1)^k}{\sqrt{2}}\Bigr)^p \xrightarrow[k \to \infty]{} 0,
+\]
+while no smooth conformal immersion $(\mathbb{T}^2, \mathfrak{g}_1) \to (\mathbb{T}^2, \mathfrak{g}_{\sqrt{2}})$ exists.
+\item (Exact $\mathrm{Diff}_+^\infty$ minimum.) For every $p \ge 1$, the exact global minimum of $E_p^{\mathfrak{g}_{L_1}, \mathfrak{g}_{L_2}}$ over $\mathrm{Diff}_+^\infty((\mathbb{T}^2, \mathfrak{g}_{L_1}), (\mathbb{T}^2, \mathfrak{g}_{L_2}))$ is attained (by the identity $f_{I_2}$ or the quarter-turn $f_{[[0,-1],[1,0]]}$) and equals
+
+\[
+\min_{f \in \mathrm{Diff}_+^\infty} E_p^{\mathfrak{g}_{L_1}, \mathfrak{g}_{L_2}}(f) = L_1 \Bigl(\frac{\min(|L_2 - L_1|,\, |1 - L_1 L_2|)}{\sqrt{2}\,L_1}\Bigr)^p,
+\]
+which vanishes if and only if $L_2 = L_1$ or $L_1 L_2 = 1$.
+\item (Sharp bounded-degree conformal $L^p$ rigidity.) For every $p \ge 1$ and every integer $D \ge 1$, the class $\mathcal{F}_{\le D} := \{f \in \mathcal{F}(\mathfrak{g}_{L_1}, \mathfrak{g}_{L_2}) : |\deg f| \le D\}$ is nonempty and $E_p^{\mathfrak{g}_{L_1}, \mathfrak{g}_{L_2}}$ attains its exact global minimum on $\mathcal{F}_{\le D}$ at a linear covering $f_{M_*}$ with $0 < |\det M_*| \le D$: specifically,
+
+\[
+\min_{f \in \mathcal{F}_{\le D}} E_p^{\mathfrak{g}_{L_1}, \mathfrak{g}_{L_2}}(f) = \min_{\substack{M \in M_2(\mathbb{Z}) \\ 0 < |\det M| \le D}} L_1 \Bigl(\frac{\sqrt{(L_1 M_{00} - L_2 M_{11})^2 + (M_{01} + L_1 L_2 M_{10})^2}}{\sqrt{2}\,L_1}\Bigr)^p,
+\]
+and $\inf_{f \in \mathcal{F}_{\le D}} E_p^{\mathfrak{g}_{L_1}, \mathfrak{g}_{L_2}}(f) = 0$ if and only if there exists an orientation-preserving smooth conformal immersion $f \colon (\mathbb{T}^2, \mathfrak{g}_{L_1}) \to (\mathbb{T}^2, \mathfrak{g}_{L_2})$ with $0 < \deg(f) \le D$.
+\end{enumerate}
+\end{theorem}
+
+Combining Theorem~1.2(4) for $d \ge 3$ and Theorem~1.4(2) for $d = 2$ yields the unified all-dimension closed-manifold counterexample and the refutation of \cite{Sha18}.
+
+\begin{theorem}[All-dimension closed-manifold non-rigidity and disproof of MathOverflow 292695]
+For every integer $d \ge 2$ and every real exponent $p > 0$ (in particular for every $p > d$), there exist closed (compact, boundaryless), connected, oriented, second-countable Hausdorff smooth $d$-dimensional Riemannian manifolds $(\mathcal{M}, \mathfrak{g})$ and $(\mathcal{N}, \mathfrak{h})$ such that the space of orientation-preserving smooth immersions $\mathcal{M} \to \mathcal{N}$ is nonempty and $\inf_{f \in \mathcal{F}} E_p^{\mathfrak{g}, \mathfrak{h}}(f) = 0$, yet no smooth conformal immersion $\mathcal{M} \to \mathcal{N}$ exists. In particular, the supercritical conformal $L^p$ rigidity statement posed in \cite{Sha18} is false.
+\end{theorem}
+
+Section~2 establishes the fiberwise conformal geometry and Theorem~1.1. Section~3 proves the Weyl ($d \ge 4$) and Cotton ($d = 3$) local obstructions (Theorem~1.2(1)--(2)). Section~4 constructs the oriented stereographic sphere geometries, the global logarithmic-whitening diffeomorphism, and the all-regime twisted M\"obius energy bounds (Theorem~1.2(3)--(4)). Section~5 evaluates the stereographic Beta integrals and proves the three-regime untwisted M\"obius phase transitions (Theorem~1.3), with quantitative constants in Table~1. Section~6 develops the universal covering, degree, Diophantine/Pell, and Jensen rigidity theory on flat two-tori (Theorem~1.4 and Theorem~1.5), with Pell covering benchmarks in Table~2. Section~7 summarizes the Lean 4 formalization and provides an exact line-indexed audit map of all public definitions and theorems.
+
+\section{Fiberwise Conformal Geometry and the Signed-SVD Formula}
+
+\subsection{Riemannian structures, chart invariance, and cone properties}
+
+For $d \ge 1$ and symmetric positive-definite matrices $G, H \in M_d(\mathbb{R})$, define the orientation-preserving conformal cone (\leandecl{ConformalMatrices})
+
+\[
+\mathrm{CO}(G, H) := \bigl\{ L \in M_d(\mathbb{R}) : \det L > 0 \text{ and } \exists c > 0,\ L^{\mathsf{T}} H L = c^2 G \bigr\},
+\]
+
+the Hilbert--Schmidt metric (\leandecl{homDist})
+
+\[
+d_{G, H}(A, B) := \sqrt{\mathrm{tr}\bigl(G^{-1} (A - B)^{\mathsf{T}} H (A - B)\bigr)}, \qquad \|A\|_{G, H} := d_{G, H}(A, 0),
+\]
+
+and define $\mathrm{dist}(A, \mathrm{CO}(G, H)) := \inf_{L \in \mathrm{CO}(G, H)} d_{G, H}(A, L)$ (\leandecl{distToCO}). Using symmetric positive-definite matrix powers $G^{s} := Q_G\,\mathrm{diag}(\mu_i^s)\,Q_G^{\mathsf{T}}$ from the real spectral theorem (with $Q_G \in \mathrm{O}_d$ and $\mu_i > 0$), setting $\widetilde{X} := H^{1/2} X G^{-1/2}$ identifies $\langle X, Y \rangle_{G, H} := \mathrm{tr}(G^{-1} X^{\mathsf{T}} H Y)$ isometrically with the standard Frobenius inner product $\mathrm{tr}(\widetilde{X}^{\mathsf{T}} \widetilde{Y}) = \sum_{i,j} \widetilde{X}_{ij} \widetilde{Y}_{ij}$, proving positivity, Cauchy--Schwarz, symmetry, and the triangle inequality for $d_{G, H}$, as well as nonemptiness of $\mathrm{CO}(G, H)$ (adjusting a single column sign of $H^{-1/2} G^{1/2}$ if needed so that $\det L > 0$).
+
+\begin{proof}[Proof of Theorem~1.1(1)--(2)]
+Let $\det J_1 > 0$, $\det J_2 > 0$, $G' = J_1^{\mathsf{T}} G J_1$, and $H' = J_2^{\mathsf{T}} H J_2$. The map $\Psi(L) := J_2^{-1} L J_1$ is a bijection of $M_d(\mathbb{R})$ preserving positivity of determinants ($\det \Psi(L) = (\det J_2)^{-1} (\det L) (\det J_1)$) and satisfying
+
+\begin{align*}
+\Psi(L)^{\mathsf{T}} H' \Psi(L) &= J_1^{\mathsf{T}} (J_2^{-1})^{\mathsf{T}} (J_2^{\mathsf{T}} H J_2) J_2^{-1} L J_1 \\
+&= J_1^{\mathsf{T}} (L^{\mathsf{T}} H L) J_1,
+\end{align*}
+
+so $L \in \mathrm{CO}(G, H)$ if and only if $\Psi(L) \in \mathrm{CO}(G', H')$. For any $A, L \in M_d(\mathbb{R})$, using $(G')^{-1} = J_1^{-1} G^{-1} (J_1^{\mathsf{T}})^{-1}$ and cyclicity of trace,
+
+\begin{align*}
+\mathrm{tr}\bigl((G')^{-1} (\Psi(A) - \Psi(L))^{\mathsf{T}} H' (\Psi(A) - \Psi(L))\bigr) &= \mathrm{tr}\bigl(J_1^{-1} G^{-1} (A - L)^{\mathsf{T}} H (A - L) J_1\bigr) \\
+&= d_{G, H}(A, L)^2.
+\end{align*}
+
+Taking infima over $L \in \mathrm{CO}(G, H)$ yields $\mathrm{dist}(J_2^{-1} A J_1, \mathrm{CO}(G', H')) = \mathrm{dist}(A, \mathrm{CO}(G, H))$ (\leandecl{distToCO\_\allowbreak chart\_\allowbreak invariant}). In particular, choosing $J_1 = G^{-1/2}$ (with a sign adjustment to force $\det J_1 > 0$) and $J_2 = H^{-1/2}$ reduces every pair $(G, H)$ to $(I_d, I_d)$.
+
+On smooth manifolds with boundary modeled on $\mathbb{H}^d$ (\leandecl{HalfSpace}), $\mathbb{H}^d$ has unique differentials at every point (since its interior $\{x_0 > 0\}$ is open, dense, and convex), so the local Jacobian $J_{e_1, e_2}(f)(x) := \mathrm{Mat}(D_{\mathbb{H}^d}(e_2 \circ f \circ e_1^{-1})(e_1(x)))$ (\leandecl{chartRep}, \leandecl{localJacobian}) obeys the chain rule $J_{e_1', e_2'}(f)(x) = J_{e_2, e_2'}(\mathrm{id})(f(x))\,J_{e_1, e_2}(f)(x)\,J_{e_1', e_1}(\mathrm{id})(x)$. Combining this with the metric transition law $\mathfrak{g}_{e_1'} = J_{e_1', e_1}(\mathrm{id})^{\mathsf{T}} \mathfrak{g}_{e_1} J_{e_1', e_1}$ and orientation positivity $\det J_{e, e'}(\mathrm{id}) > 0$ yields chart independence of $\delta_{\mathfrak{g}, \mathfrak{h}}(f)(x)$ (\leandecl{pointwiseDistortion\_\allowbreak eq\_\allowbreak chart}).
+
+For part (2) (\leandecl{distToCO\_\allowbreak basic\_\allowbreak properties}), nonnegativity follows from $d_{G, H} \ge 0$. Fixing any $R_0 \in \mathrm{CO}(G, H)$ with $R_0^{\mathsf{T}} H R_0 = G$, one has $\varepsilon R_0 \in \mathrm{CO}(G, H)$ for every $\varepsilon > 0$ and $d_{G, H}(A, \varepsilon R_0) \le \|A\|_{G, H} + \varepsilon \sqrt{d}$; letting $\varepsilon \downarrow 0^+$ yields $\mathrm{dist}(A, \mathrm{CO}(G, H)) \le \|A\|_{G, H}$ and $\mathrm{dist}(0, \mathrm{CO}(G, H)) = 0$. The $1$-Lipschitz bound $|\mathrm{dist}(A, \mathrm{CO}) - \mathrm{dist}(B, \mathrm{CO})| \le d_{G, H}(A, B)$ follows from $d_{G, H}(A, L) \le d_{G, H}(A, B) + d_{G, H}(B, L)$ by taking infima. For $t > 0$, $L \mapsto t L$ is a bijection of $\mathrm{CO}(G, H)$ scaling $d_{G, H}$ by $t$, giving $\mathrm{dist}(t A, \mathrm{CO}) = t\,\mathrm{dist}(A, \mathrm{CO})$, while $t = 0$ holds since $\mathrm{dist}(0, \mathrm{CO}) = 0$. Finally, if $\mathrm{dist}(A, \mathrm{CO}(G, H)) = 0$, choose $L_n = c_n R_n \in \mathrm{CO}(G, H)$ ($c_n > 0$, $R_n^{\mathsf{T}} H R_n = G$, $\det R_n > 0$) with $d_{G, H}(A, c_n R_n) \to 0$. Since $\|c_n R_n\|_{G, H} = c_n \sqrt{d}$ is bounded and $\{R : R^{\mathsf{T}} H R = G,\ \det R = \sqrt{\det G / \det H}\}$ is compact in $M_d(\mathbb{R})$, a subsequence satisfies $c_{n_k} \to c \ge 0$ and $R_{n_k} \to R$ with $R^{\mathsf{T}} H R = G$ and $\det R > 0$, whence $A = c R$; either $c = 0$ (so $A = 0$) or $c > 0$ (so $A \in \mathrm{CO}(G, H)$). This also implies joint continuity of $(G, H, A) \mapsto \mathrm{dist}(A, \mathrm{CO}(G, H))$ on the positive-definite cone, via uniform norm control of the spectral square roots $G^{-1/2}$ and $H^{1/2}$.
+\end{proof}
+
+\subsection{Exact signed-SVD distance in all dimensions and convexity for \texorpdfstring{$d = 2$}{d = 2}}
+
+\begin{proof}[Proof of Theorem~1.1(3)--(4)]
+Set $G = H = I_d$, so $\mathrm{CO}(I_d, I_d) = \{c R : c > 0,\ R \in \mathrm{SO}_d\}$ and $\|R\|_{\mathrm{F}}^2 = d$ for every $R \in \mathrm{SO}_d$. For fixed $R \in \mathrm{SO}_d$ and any $c > 0$, expanding the quadratic polynomial in $c$ gives
+
+\begin{align*}
+\|A - c R\|_{\mathrm{F}}^2 &= \|A\|_{\mathrm{F}}^2 - 2 c\,\mathrm{tr}(A^{\mathsf{T}} R) + d c^2 \\
+&= \|A\|_{\mathrm{F}}^2 - \frac{(\mathrm{tr}(A^{\mathsf{T}} R))^2}{d} + d\Bigl(c - \frac{\mathrm{tr}(A^{\mathsf{T}} R)}{d}\Bigr)^2.
+\end{align*}
+
+Let $M(A) := \sup_{R \in \mathrm{SO}_d} \mathrm{tr}(A^{\mathsf{T}} R)$, attained at some $R_* \in \mathrm{SO}_d$ by compactness and nonemptiness of $\mathrm{SO}_d$. We construct a signed singular value decomposition $A = U \Sigma V^{\mathsf{T}}$ with $U, V \in \mathrm{SO}_d$ and $\Sigma = \mathrm{diag}(\sigma_0, \ldots, \sigma_{d-2}, s\,\sigma_{d-1})$, where $\sigma_0 \ge \dots \ge \sigma_{d-1} \ge 0$ are the square roots of the descending eigenvalues of the symmetric positive-semidefinite matrix $A^{\mathsf{T}} A$ (\leandecl{singularValues}) and $s = +1$ if $\det A \ge 0$, $s = -1$ if $\det A < 0$. Specifically, let $V_0 \in \mathrm{O}_d$ diagonalize $A^{\mathsf{T}} A = V_0\,\mathrm{diag}(\sigma_k^2)\,V_0^{\mathsf{T}}$; for columns with $\sigma_k > 0$ set $u_k := \sigma_k^{-1} A v_k$, and complete this orthonormal system in $\mathbb{R}^d$ by Gram--Schmidt to $U_0 \in \mathrm{O}_d$ with $A = U_0\,\mathrm{diag}(\sigma_0, \ldots, \sigma_{d-1})\,V_0^{\mathsf{T}}$. Multiplying the last column of $V_0$ (resp. $U_0$) by $-1$ whenever $\det V_0 = -1$ (resp. $\det U_0 = -1$) produces $U, V \in \mathrm{SO}_d$ with $A = U\,\mathrm{diag}(\sigma_0, \ldots, \sigma_{d-2}, \varepsilon \sigma_{d-1})\,V^{\mathsf{T}}$ and $\varepsilon \in \{\pm 1\}$. Taking determinants gives $\det A = \varepsilon \prod_{k=0}^{d-1} \sigma_k$: if $\det A > 0$ then $\varepsilon = +1$; if $\det A < 0$ then $\varepsilon = -1$; and if $\det A = 0$ then $\sigma_{d-1} = 0$ so $\varepsilon \sigma_{d-1} = 0 = +\sigma_{d-1}$. Hence $\Sigma = \mathrm{diag}(\sigma_0, \ldots, \sigma_{d-2}, s\,\sigma_{d-1})$ in all cases.
+
+Since $R \mapsto U^{\mathsf{T}} R V$ is a bijection of $\mathrm{SO}_d$, one has $M(A) = \sup_{Q \in \mathrm{SO}_d} \mathrm{tr}(\Sigma Q)$, which equals $\sup_{Q \in \mathrm{SO}_d} \bigl(\sum_{k=0}^{d-2} \sigma_k Q_{kk} + s \sigma_{d-1} Q_{d-1, d-1}\bigr)$. Evaluating at $Q = I_d \in \mathrm{SO}_d$ gives $M(A) \ge \tau_+(A)$. Assuming $d \ge 2$, note that $\sigma_0 \ge \sigma_{d-1} \ge 0$ yields $\tau_+(A) \ge \sigma_0 - \sigma_{d-1} \ge 0$ for all $A \in M_d(\mathbb{R})$. For the converse bound $M(A) \le \tau_+(A)$:
+
+\begin{itemize}
+\item If $s = +1$, every entry of $Q \in \mathrm{SO}_d$ satisfies $Q_{kk} \le 1$, so $\sum_{k=0}^{d-1} \sigma_k Q_{kk} \le \sum_{k=0}^{d-1} \sigma_k = \tau_+(A)$.
+\item If $s = -1$, we claim that every $Q \in \mathrm{SO}_d$ satisfies
+
+\[
+\sum_{k=0}^{d-2} \sigma_k Q_{kk} - \sigma_{d-1} Q_{d-1, d-1} \le \sum_{k=0}^{d-2} \sigma_k - \sigma_{d-1}.
+\]
+\end{itemize}
+
+By Abel summation with $\sigma_0 \ge \dots \ge \sigma_{d-1} \ge 0$ and $1 - Q_{kk} \ge 0$ for $0 \le k \le d - 2$, rewriting the difference as $\sum_{k=0}^{d-2} (\sigma_k - \sigma_{d-1})(1 - Q_{kk}) + \sigma_{d-1}\bigl(d - 2 - \sum_{k=0}^{d-2} Q_{kk} + Q_{d-1, d-1}\bigr)$, the first sum is nonnegative and it suffices to prove the pure $\mathrm{SO}_d$ trace inequality $\mathrm{tr}(Q J) \le d - 2$ for all $Q \in \mathrm{SO}_d$, where $J := \mathrm{diag}(1, \ldots, 1, -1)$ has $\det J = -1$. The matrix $P := Q J \in \mathrm{O}_d$ has $\det P = -1$, so $P^{\mathsf{T}} P = I_d$ and $\det(P + I_d) = \det(P^{\mathsf{T}})\det(P + I_d) = \det(I_d + P^{\mathsf{T}}) = \det(I_d + P)$ with $\det(P) = -1$ gives the standard $(-1)$-eigenvalue: for odd/even $d$ alike, consider the symmetric matrix $S := \frac{1}{2}(P + P^{\mathsf{T}})$, or directly note that $\det(P + I_d) = (-1)^d \det(-P - I_d)$ while $\det(P^{\mathsf{T}}(P + I_d)) = \det(I_d + P^{\mathsf{T}}) = \det(P + I_d)$ and $\det(P^{\mathsf{T}}) = -1$ force $\det(P + I_d) = -\det(P + I_d)$, hence $\det(P + I_d) = 0$. Pick a unit vector $v \in \mathbb{R}^d$ with $P v = -v$ and extend $v = w_0$ to an orthonormal basis $(w_0, w_1, \ldots, w_{d-1})$ of $\mathbb{R}^d$. Then $\mathrm{tr}(P) = \sum_{k=0}^{d-1} \langle w_k, P w_k \rangle = -1 + \sum_{k=1}^{d-1} \langle w_k, P w_k \rangle \le -1 + (d - 1) = d - 2$ by Cauchy--Schwarz, since $\|P w_k\| = 1$.
+
+Thus $M(A) = \tau_+(A) \ge 0$ for every $A \in M_d(\mathbb{R})$ with $d \ge 2$ (and in Theorem~1.1(3) we state the identity for all $d \ge 2$, while for $d = 1$ one has $\mathrm{SO}_1 = \{I_1\}$ and $\mathrm{dist}(A_{00}, (0, \infty)) = \max(-A_{00}, 0)$). Minimizing over $c > 0$: if $\tau_+(A) > 0$, choosing $c_* = \tau_+(A)/d > 0$ and $R = R_*$ attains $\|A\|_{\mathrm{F}}^2 - \tau_+(A)^2/d$, while every $c > 0$ and $R \in \mathrm{SO}_d$ with $\mathrm{tr}(A^{\mathsf{T}} R) \le \tau_+(A)$ gives $\|A - c R\|_{\mathrm{F}}^2 \ge \|A\|_{\mathrm{F}}^2 - \tau_+(A)^2/d$; if $\tau_+(A) = 0$, then $\mathrm{tr}(A^{\mathsf{T}} R) \le 0$ for all $R \in \mathrm{SO}_d$, so $\|A - c R\|_{\mathrm{F}}^2 \ge \|A\|_{\mathrm{F}}^2$ and letting $c \downarrow 0^+$ attains the infimum $\|A\|_{\mathrm{F}}^2$ (\leandecl{distToCO\_\allowbreak euclidean\_\allowbreak sq\_\allowbreak eq\_\allowbreak signed\_\allowbreak svd}).
+
+Finally, when $d = 2$ (\leandecl{distToCO\_\allowbreak fin\_\allowbreak two\_\allowbreak sq\_\allowbreak and\_\allowbreak convex}), every $R \in \mathrm{SO}_2$ has the form $R_\theta = \bigl(\begin{smallmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{smallmatrix}\bigr)$, so $\mathrm{tr}(A^{\mathsf{T}} R_\theta) = (A_{00} + A_{11})\cos\theta + (A_{10} - A_{01})\sin\theta$ has exact maximum $\tau_+(A) = \sqrt{(A_{00} + A_{11})^2 + (A_{10} - A_{01})^2}$ (also matching $\sqrt{\sigma_0^2 + \sigma_1^2 + 2 s \sigma_0 \sigma_1} = \sqrt{\|A\|_{\mathrm{F}}^2 + 2\det A}$ for \emph{both} signs of $\det A = s \sigma_0 \sigma_1$). Substituting into part (3) yields
+
+\begin{align*}
+\mathrm{dist}^2\bigl(A, \mathrm{CO}(I_2, I_2)\bigr) &= \|A\|_{\mathrm{F}}^2 - \frac{(A_{00} + A_{11})^2 + (A_{10} - A_{01})^2}{2} \\
+&= \frac{(A_{00} - A_{11})^2 + (A_{01} + A_{10})^2}{2} = \frac{\|A\|_{\mathrm{F}}^2 - 2\det A}{2}.
+\end{align*}
+
+Thus $\mathrm{dist}(A, \mathrm{CO}(I_2, I_2)) = 2^{-1/2} \|(A_{00} - A_{11}, A_{01} + A_{10})\|_{\ell^2}$ is the composition of the Euclidean norm on $\mathbb{R}^2$ with the $\mathbb{R}$-linear anti-conformal projection $A \mapsto (A_{00} - A_{11}, A_{01} + A_{10})$, hence a convex seminorm on $M_2(\mathbb{R})$; composing further with the nondecreasing convex function $t \mapsto t^p$ on $[0, \infty)$ proves convexity of $A \mapsto \mathrm{dist}^p(A, \mathrm{CO}(I_2, I_2))$ for every $p \ge 1$.
+\end{proof}
+
+\section{First-Principles Weyl and Cotton Obstructions to Conformal Immersions}
+
+To keep the counterexamples of Theorem~1.2(4) completely self-contained without invoking external Riemannian geometry theorems, we construct and verify in local coordinates on $\mathbb{R}^d$ all curvature tensors and their conformal transformation laws (\leandecl{coordDeriv}, \leandecl{christoffelFirst}, \leandecl{christoffelSecond}, \leandecl{riemannCovariant}, \leandecl{ricciTensor}, \leandecl{scalarCurvature}, \leandecl{schoutenTensor}, \leandecl{weylTensor}, \leandecl{cottonTensor}).
+
+For a smooth positive-definite metric field $g \colon U \to M_d(\mathbb{R})$ on an open set $U \subset \mathbb{R}^d$ with inverse $g^{ij} = (g^{-1})_{ij}$ and partial derivatives $\partial_k := D(\cdot)(e_k)$, define in standard index conventions:
+
+\begin{gather*}
+\Gamma_{kij} := \tfrac{1}{2}(\partial_i g_{jk} + \partial_j g_{ik} - \partial_k g_{ij}), \\ \Gamma^m_{ij} := \sum_k g^{mk} \Gamma_{kij},
+\end{gather*}
+
+\[
+R_{ijkl} := \sum_m g_{im}\Bigl(\partial_k \Gamma^m_{lj} - \partial_l \Gamma^m_{kj} + \sum_r \bigl(\Gamma^m_{kr}\Gamma^r_{lj} - \Gamma^m_{lr}\Gamma^r_{kj}\bigr)\Bigr),
+\]
+
+\[
+\mathrm{Ric}_{jl} := \sum_{i,k} g^{ik} R_{ijkl}, \qquad \mathrm{Scal} := \sum_{j,l} g^{jl} \mathrm{Ric}_{jl},
+\]
+
+and, for $d \ge 3$, the Schouten tensor, Weyl tensor, and Cotton tensor \cite{Cot99,Wey18,Sch21}:
+
+\[
+P_{ij} := \frac{1}{d - 2}\Bigl(\mathrm{Ric}_{ij} - \frac{\mathrm{Scal}}{2(d - 1)}\,g_{ij}\Bigr),
+\]
+
+\[
+W_{ijkl} := R_{ijkl} - \bigl(P_{jl} g_{ik} - P_{jk} g_{il} + P_{ik} g_{jl} - P_{il} g_{jk}\bigr),
+\]
+
+\[
+C_{ijk} := \Bigl(\partial_k P_{ij} - \sum_m \bigl(\Gamma^m_{ki} P_{mj} + \Gamma^m_{kj} P_{im}\bigr)\Bigr) - \Bigl(\partial_j P_{ik} - \sum_m \bigl(\Gamma^m_{ji} P_{mk} + \Gamma^m_{jk} P_{im}\bigr)\Bigr).
+\]
+
+Note that the terms $\Gamma^m_{kj} P_{im}$ and $\Gamma^m_{jk} P_{im}$ cancel by symmetry $\Gamma^m_{kj} = \Gamma^m_{jk}$, and whenever $g(0) = I_d$ and $\partial_m g(0) = 0$ for all $m$, all quadratic Christoffel terms vanish at $0$, collapsing $R_{ijkl}(0)$ cleanly to the linearized formula
+
+\[
+R_{ijkl}(0) = \tfrac{1}{2}\bigl(\partial_k \partial_j g_{li}(0) - \partial_k \partial_i g_{lj}(0) - \partial_l \partial_j g_{ki}(0) + \partial_l \partial_i g_{kj}(0)\bigr).
+\]
+
+\subsection{Weyl obstruction in dimensions \texorpdfstring{$d \ge 4$}{d  4}}
+
+\begin{proof}[Proof of Theorem~1.2(1)]
+Let $d \ge 4$. Define the smooth radial cutoff $\chi(t) := \theta((3/4 - t)/(1/2))$ (\leandecl{radialCutoff}) using the standard smooth transition $\theta(s) = 0$ for $s \le 0$, $\theta(s) = 1$ for $s \ge 1$, $0 \le \theta \le 1$, so $\chi \in C^\infty(\mathbb{R})$, $0 \le \chi \le 1$, $\chi = 1$ on $(-\infty, 1/4]$, and $\chi = 0$ on $[3/4, \infty)$. On the open ball $\{|u|^2 < 1/4\}$, the metric $h = h^{\mathrm{W}}_d$ agrees identically with the quadratic polynomial metric $h_{00}(u) = 1 + \frac{1}{2} u_2^2$ and $h_{ab}(u) = \delta_{ab}$ for $(a, b) \ne (0, 0)$. Hence $h(0) = I_d$, $\partial_m h_{ab}(0) = 0$ for all $m, a, b$, and the sole nonzero second partial derivative at $0$ is $\partial_2 \partial_2 h_{00}(0) = 1$.
+
+Substituting into the linearized Riemann formula at $0$ gives $R_{ijkl}(0) = -\frac{1}{2}$ for $(i, j, k, l) \in \{(0, 2, 0, 2), (2, 0, 2, 0)\}$, while $R_{ijkl}(0) = +\frac{1}{2}$ whenever $(i, j, k, l)$ is $(0, 2, 2, 0)$ or $(2, 0, 0, 2)$, and $R_{ijkl}(0) = 0$ for all other index quadruples. Contracting with $h^{-1}(0) = I_d$ yields $\mathrm{Ric}_{00}(0) = \mathrm{Ric}_{22}(0) = -\frac{1}{2}$ (all other $\mathrm{Ric}_{jl}(0) = 0$) and $\mathrm{Scal}(0) = -1$. Consequently,
+
+\[
+P_{00}(0) = P_{22}(0) = \frac{1}{d - 2}\Bigl(-\frac{1}{2} + \frac{1}{2(d - 1)}\Bigr) = -\frac{1}{2(d - 1)},
+\]
+
+and therefore (\leandecl{weylTensor\_\allowbreak weylObstructionMetric\_\allowbreak zero})
+
+\[
+W_{0202}(h)(0) = R_{0202}(0) - \bigl(P_{22}(0) + P_{00}(0)\bigr) = -\frac{1}{2} + \frac{1}{d - 1} = -\frac{d - 3}{2(d - 1)} \ne 0,
+\]
+
+since $d \ge 4$.
+
+Now suppose for contradiction that there exist an open neighborhood $U \ni 0$, a smooth map $\varphi \colon U \to \mathbb{R}^d$, and smooth strictly positive functions $\alpha$ on $U$ and $\beta$ on an open neighborhood of $\varphi(U)$ such that $(d\varphi_u)^{\mathsf{T}}(\beta(\varphi(u)) I_d)\,d\varphi_u = \alpha(u) h(u)$ for all $u \in U$. Setting $g(u) := e^{2\sigma(u)} h(u)$ with $e^{2\sigma(u)} := \alpha(u)/\beta(\varphi(u)) > 0$ ($\sigma(u) = \frac{1}{2}\log(\alpha(u)/\beta(\varphi(u))) \in C^\infty(U)$), we have $(d\varphi_u)^{\mathsf{T}} I_d\,d\varphi_u = g(u)$ on $U$. Thus $\varphi$ is a local isometry from $(U, g)$ into flat Euclidean space $(\mathbb{R}^d, I_d)$ (note $\det(d\varphi_u)^2 = \det g(u) > 0$, so $d\varphi_u$ is invertible with no orientation hypothesis required). Differentiating $\sum_a \partial_i \varphi^a \partial_j \varphi^a = g_{ij}$ once and symmetrizing gives $\sum_a \partial_k \varphi^a \partial_i \partial_j \varphi^a = \Gamma_{kij}(g)$, so $\partial_i \partial_j \varphi^a = \sum_m \Gamma^m_{ij}(g)\,\partial_m \varphi^a$; differentiating a second time in $k$, commuting $\partial_k \partial_l \varphi^a = \partial_l \partial_k \varphi^a$ by Schwarz's theorem, and contracting against $\partial_i \varphi^a$ gives $R_{ijkl}(g)(u) = 0$ identically on $U$, and hence $W_{ijkl}(g)(0) = 0$.
+
+On the other hand, under the conformal rescaling $g = e^{2\sigma} h$, computing $\Gamma^m_{ij}(g) = \Gamma^m_{ij}(h) + \delta^m_i \sigma_j + \delta^m_j \sigma_i - h_{ij} \sigma^m$ (where $\sigma_i = \partial_i \sigma$ and $\sigma^m = \sum_k h^{mk} \sigma_k$) and its first derivatives yields
+
+\begin{gather*}
+e^{-2\sigma} R_{ijkl}(g) = R_{ijkl}(h) - \bigl(T_{jl} h_{ik} - T_{jk} h_{il} + T_{ik} h_{jl} - T_{il} h_{jk}\bigr), \\ T_{ij} := \nabla^h_j \sigma_i - \sigma_i \sigma_j + \tfrac{1}{2}|\nabla \sigma|_h^2 h_{ij}.
+\end{gather*}
+
+Taking the $h$-trace gives $\mathrm{Ric}_{jl}(g) = \mathrm{Ric}_{jl}(h) - (d - 2) T_{jl} - (\mathrm{tr}_h T) h_{jl}$ and $e^{2\sigma}\mathrm{Scal}(g) = \mathrm{Scal}(h) - 2(d - 1)\mathrm{tr}_h T$, whence $P_{ij}(g) = P_{ij}(h) - T_{ij}$. The Kulkarni--Nomizu modification in $R_{ijkl}$ cancels identically against that in $P_{ij}$, leaving the exact conformal covariance $W_{ijkl}(g)(u) = e^{2\sigma(u)} W_{ijkl}(h)(u)$. At $u = 0$ this gives $0 = W_{0202}(g)(0) = e^{2\sigma(0)} W_{0202}(h)(0) \ne 0$, a contradiction (\leandecl{not\_\allowbreak localConformalImmersion\_\allowbreak weylObstruction}).
+\end{proof}
+
+\subsection{Third-order Cotton obstruction in dimension \texorpdfstring{$d = 3$}{d = 3}}
+
+\begin{proof}[Proof of Theorem~1.2(2)]
+In dimension $d = 3$, the Weyl tensor vanishes identically on every Riemannian metric, so the obstruction rises to third order. On $\{|u|^2 < 1/4\} \subset \mathbb{R}^3$, the metric $h = h^{\mathrm{C}}$ equals $h_{00}(u) = 1 + \frac{1}{6} u_1 u_2^2$ and $h_{ab}(u) = \delta_{ab}$ for $(a, b) \ne (0, 0)$. Here \emph{both} the first and second partial derivatives of $h$ vanish at the origin: $h(0) = I_3$, $\partial_m h_{ab}(0) = 0$, and $\partial_m \partial_n h_{ab}(0) = 0$ for all $m, n, a, b$, while the sole nonzero third partial derivatives at $0$ are $\partial_1 \partial_2 \partial_2 h_{00}(0) = \partial_2 \partial_1 \partial_2 h_{00}(0) = \partial_2 \partial_2 \partial_1 h_{00}(0) = \frac{1}{3}$.
+
+Because $\Gamma^m_{ij}(h)(0) = 0$, $\partial_k \Gamma^m_{ij}(h)(0) = 0$, $R_{ijkl}(h)(0) = 0$, and $P_{ij}(h)(0) = 0$, differentiating $R_{ijkl}(h)$, $\mathrm{Ric}_{jl}(h)$, and $\mathrm{Scal}(h)$ once at $0$ eliminates all product terms with $\partial_k h(0)$ and $\Gamma(h)(0)$, giving for every $m, i, j, k, l \in \{0, 1, 2\}$:
+
+\[
+\partial_m R_{ijkl}(h)(0) = \tfrac{1}{2}\bigl(\partial_m \partial_k \partial_j h_{li}(0) - \partial_m \partial_k \partial_i h_{lj}(0) - \partial_m \partial_l \partial_j h_{ki}(0) + \partial_m \partial_l \partial_i h_{kj}(0)\bigr),
+\]
+
+\begin{align*}
+\partial_m \mathrm{Ric}_{jl}(h)(0) &= \sum_i \partial_m R_{ijil}(h)(0), \qquad \partial_m \mathrm{Scal}(h)(0) \\
+&= \sum_j \partial_m \mathrm{Ric}_{jj}(h)(0),
+\end{align*}
+
+\begin{align*}
+\partial_m P_{ij}(h)(0) &= \partial_m \mathrm{Ric}_{ij}(h)(0) - \tfrac{1}{4}\delta_{ij}\,\partial_m \mathrm{Scal}(h)(0), \qquad C_{ijk}(h)(0) \\
+&= \partial_k P_{ij}(h)(0) - \partial_j P_{ik}(h)(0).
+\end{align*}
+
+Evaluating at $m = 1$: $\partial_1 R_{0202}(0) = -\frac{1}{6}$, so $\partial_1 \mathrm{Ric}_{00}(0) = \partial_1 \mathrm{Ric}_{22}(0) = -\frac{1}{6}$, $\partial_1 \mathrm{Scal}(0) = -\frac{1}{3}$, and $\partial_1 P_{00}(0) = -\frac{1}{6} + \frac{1}{12} = -\frac{1}{12}$. Evaluating at $m = 0$: every triple derivative with a $0$-direction vanishes, so $\partial_0 P_{01}(0) = 0$. Therefore (\leandecl{cottonTensor\_\allowbreak cottonObstructionMetric\_\allowbreak zero})
+
+\[
+C_{001}(h)(0) = \partial_1 P_{00}(h)(0) - \partial_0 P_{01}(h)(0) = -\frac{1}{12} \ne 0
+\]
+
+(and similarly $C_{010}(h)(0) = +\frac{1}{12}$, $C_{212}(h)(0) = -\frac{1}{12}$, $C_{221}(h)(0) = +\frac{1}{12}$).
+
+Now suppose $(d\varphi_u)^{\mathsf{T}}(\beta(\varphi(u)) I_3)\,d\varphi_u = \alpha(u) h(u)$ on an open neighborhood $U \ni 0$. Defining $g := e^{2\sigma} h$ with $e^{2\sigma} = \alpha / (\beta \circ \varphi)$ as before, $\varphi \colon (U, g) \to (\mathbb{R}^3, I_3)$ is a local isometry, so $R_{ijkl}(g) \equiv 0$ on $U$, which forces $\mathrm{Ric}(g) \equiv 0$, $\mathrm{Scal}(g) \equiv 0$, $P(g) \equiv 0$, and hence $C_{001}(g)(0) = 0$. Rather than invoking the general curved-background transformation law $C_{ijk}(e^{2\sigma} h) = C_{ijk}(h) - \sum_l \sigma_l W^l{}_{ijk}(h)$ together with the algebraic identity $W \equiv 0$ in $d = 3$, we exploit a three-line second-order jet comparison at $0$: let $g_0(u) := e^{2\sigma(u)} I_3$ be the conformally flat comparison metric with the \emph{same} conformal factor $\sigma$. Because $g(u) - g_0(u) = e^{2\sigma(u)}(h(u) - I_3)$ vanishes to third order at $0$ (specifically $g(0) = g_0(0)$, $\partial_q g(0) = \partial_q g_0(0)$, and $\partial_m \partial_n g(0) = \partial_m \partial_n g_0(0)$, while $\partial_m \partial_n \partial_q (g - g_0)(0) = e^{2\sigma(0)} \partial_m \partial_n \partial_q h(0)$), the Christoffel symbols and their first derivatives agree at $0$ ($\Gamma(g)(0) = \Gamma(g_0)(0)$, $\partial_k \Gamma(g)(0) = \partial_k \Gamma(g_0)(0)$), hence $R(g)(0) = R(g_0)(0)$ and $P(g)(0) = P(g_0)(0)$, while the third-derivative difference is purely linear:
+
+\[
+\partial_m R_{ijkl}(g)(0) - \partial_m R_{ijkl}(g_0)(0) = e^{2\sigma(0)}\,\partial_m R_{ijkl}(h)(0).
+\]
+
+Contracting against $g^{-1}(0) = g_0^{-1}(0) = e^{-2\sigma(0)} I_3$ cancels $e^{2\sigma(0)}$ and gives the relation $\partial_m P_{ij}(g)(0) - \partial_m P_{ij}(g_0)(0) = \partial_m P_{ij}(h)(0)$; since all undifferentiated $\Gamma P$ terms in $C_{ijk}$ coincide between $g$ and $g_0$ at $0$, it follows that
+
+\[
+C_{ijk}(g)(0) - C_{ijk}(g_0)(0) = C_{ijk}(h)(0).
+\]
+
+Finally, we verify $C_{ijk}(g_0)(0) = 0$ directly from the explicit conformal formula $P_{ij}(g_0) = -T^0_{ij} = -(\partial_j \sigma_i - \sigma_i \sigma_j + \frac{1}{2}|\nabla \sigma|^2 \delta_{ij})$ and $\Gamma^m_{ki}(g_0) = \delta^m_k \sigma_i + \delta^m_i \sigma_k - \delta_{ki} \sigma_m$: substituting into $\nabla^{g_0}_k P_{ij}(g_0) - \nabla^{g_0}_j P_{ik}(g_0)$, the third derivatives $\partial_k \partial_j \partial_i \sigma - \partial_j \partial_k \partial_i \sigma$ cancel by Schwarz symmetry and all products of first and second derivatives of $\sigma$ cancel identically as a polynomial ring identity. Thus $0 = C_{001}(g)(0) = C_{001}(h)(0) = -\frac{1}{12}$, a contradiction (\leandecl{not\_\allowbreak localConformalImmersion\_\allowbreak cottonObstruction}).
+\end{proof}
+
+\section{Stereographic Spheres, Global Logarithmic Whitening, and Twisted M\"obius Decay}
+
+\subsection{Oriented stereographic atlas and sphere metrics}
+
+For $d \ge 1$, the closed unit sphere $\mathbb{S}^d = \{x \in \mathbb{R}^{d+1} : \sum_{i=0}^d x_i^2 = 1\}$ (\leandecl{UnitSphere}) is compact (\leandecl{instCompactSpaceUnitSphere}), second-countable, Hausdorff, and (for $d \ge 1$) path-connected. To embed the two standard stereographic projections onto $\mathbb{R}^d$ directly into the open interior $\mathbb{H}^d_+ := \{v \in \mathbb{R}^d : v_0 > 0\}$ of $\mathbb{H}^d$ without losing a single point, let $\mathcal{E} \colon \mathbb{R}^d \to \mathbb{H}^d_+$ denote the orientation-preserving real-analytic diffeomorphism $\mathcal{E}(u)_0 := e^{u_0}$, $\mathcal{E}(u)_i := u_i$ ($i \ge 1$), with inverse $\mathcal{L}(v)_0 := \log v_0$, $\mathcal{L}(v)_i := v_i$ ($i \ge 1$) and diagonal Jacobian $\det D\mathcal{E}(u) = e^{u_0} > 0$. Setting $\varepsilon_0 := -1$ and $\varepsilon_i := +1$ for $i \ge 1$, define the raw stereographic maps
+
+\[
+\pi_S(x)_i := \frac{x_{i+1}}{1 - x_0} \quad (x_0 \ne 1), \qquad \pi_N(x)_i := \frac{\varepsilon_i x_{i+1}}{1 + x_0} \quad (x_0 \ne -1),
+\]
+
+with inverses
+
+\begin{gather*}
+\iota_S(u) := \Bigl(\frac{|u|^2 - 1}{1 + |u|^2},\, \frac{2 u_0}{1 + |u|^2}, \ldots, \frac{2 u_{d-1}}{1 + |u|^2}\Bigr), \\ \iota_N(w) := \Bigl(\frac{1 - |w|^2}{1 + |w|^2},\, \frac{2 \varepsilon_0 w_0}{1 + |w|^2}, \ldots, \frac{2 \varepsilon_{d-1} w_{d-1}}{1 + |w|^2}\Bigr),
+\end{gather*}
+
+mapping $0 \in \mathbb{R}^d$ to $S = (-1, 0, \ldots, 0)$ and $N = (1, 0, \ldots, 0)$ respectively. The oriented charts $e_S := \mathcal{E} \circ \pi_S$ and $e_N := \mathcal{E} \circ \pi_N$ cover $\mathbb{S}^d$, map onto $\mathbb{H}^d_+ \subset \mathbb{H}^d$ (certifying \leandecl{IsClosedManifold}), and have raw transition map $\mathcal{I}(u) := (\pi_N \circ \iota_S)(u) = |u|^{-2}(\varepsilon_0 u_0, \ldots, \varepsilon_{d-1} u_{d-1})$ on $\mathbb{R}^d \setminus \{0\}$. Its Jacobian is $D\mathcal{I}(u) = |u|^{-2} \Omega(u)$ with $\Omega(u) := \mathrm{diag}(\varepsilon)\bigl(I_d - 2|u|^{-2} u u^{\mathsf{T}}\bigr)$. Since the Householder reflection $H(u) = I_d - 2|u|^{-2} u u^{\mathsf{T}}$ is orthogonal with determinant $-1$ and $\mathrm{diag}(\varepsilon)$ is orthogonal with determinant $-1$, we have $\Omega(u) \in \mathrm{SO}_d$ and $\det D\mathcal{I}(u) = |u|^{-2d} > 0$, making $\{e_S, e_N\}$ a smooth oriented atlas (\leandecl{HasStereographicAtlas}).
+
+Any smooth raw metric pair $(G_S, G_N)$ on $\mathbb{R}^d$ satisfying $G_S(u) = D\mathcal{I}(u)^{\mathsf{T}} G_N(\mathcal{I}(u)) D\mathcal{I}(u)$ for $u \ne 0$ patches (after pullback by $\mathcal{L}$) to an \leandecl{OrientedRiemannianStructure} on $\mathbb{S}^d$ whose Riemannian volume measure is $(\iota_S)_*(\sqrt{\det G_S(u)}\,du)$ (the single point $\{N\}$ being null in $e_N$, and the change-of-variables formula on $\mathbb{R}^d \setminus \{0\}$ matching $e_N$ with $e_S$). Specifically:
+
+\begin{itemize}
+\item Taking $G_S(u) = G_N(w) = G_\circ(u) := \frac{4}{(1 + |u|^2)^2} I_d$ obeys the transition identity since $\frac{4}{(1 + |u|^{-2})^2} |u|^{-4} = \frac{4}{(1 + |u|^2)^2}$ and $\Omega(u)^{\mathsf{T}} \Omega(u) = I_d$, yielding the closed round sphere $g_\circ$ (\leandecl{IsRoundSphere}).
+\item For $d \ge 3$, let $B_S(u) := \mathrm{diag}(1 + 3\chi(|u|^2), 1, \ldots, 1)$ and let $B_N(w) := h^{\mathrm{C}}(w)$ if $d = 3$, $B_N(w) := h^{\mathrm{W}}_d(w)$ if $d \ge 4$. Both $B_S$ and $B_N$ are smooth, symmetric positive-definite everywhere, and identically equal to $I_d$ whenever $|u|^2 \ge 3/4$. Setting
+
+\[
+G_S^{\mathrm{def}}(u) := \frac{4}{(1 + |u|^2)^2} \begin{cases} B_S(u), & |u|^2 \le 1, \\ \Omega(u)^{\mathsf{T}} B_N(\mathcal{I}(u)) \Omega(u), & |u|^2 > 1, \end{cases}
+\]
+\end{itemize}
+
+and defining $G_N^{\mathrm{def}}(w)$ symmetrically with $(B_N, B_S)$ swapped, both branches agree with $\frac{4}{(1+|u|^2)^2} I_d$ throughout the open overlap $\{3/4 < |u|^2 < 4/3\}$ and satisfy the exact transition compatibility on $\mathbb{R}^d \setminus \{0\}$ because $\Omega(\mathcal{I}(u))\,\Omega(u) = I_d$, yielding the smooth deformed sphere $\mathfrak{g}_d^{\mathrm{def}}$ (\leandecl{IsDeformedSphere}).
+
+For every $\lambda > 0$, a direct algebraic check confirms $\psi_\lambda \circ \psi_\mu = \psi_{\lambda\mu}$, $\psi_1 = \mathrm{id}$, $\psi_\lambda(S) = S$, and $\psi_\lambda(N) = N$, together with $\psi_\lambda(\iota_S(u)) = \iota_S(\lambda u)$ and $\psi_\lambda(\iota_N(w)) = \iota_N(\lambda^{-1} w)$. Hence $\psi_\lambda \in \mathrm{Diff}_+^\infty((\mathbb{S}^d, \mathfrak{g}_1), (\mathbb{S}^d, \mathfrak{g}_2))$ for \emph{any} two stereographic-atlas metrics $\mathfrak{g}_1, \mathfrak{g}_2$, and for $\mathfrak{g}_1 = \mathfrak{g}_2 = g_\circ$ it is a smooth conformal diffeomorphism with $D(\pi_S \circ \psi_\lambda \circ \iota_S)(u) = \lambda I_d$ and conformal factor $\lambda(1 + |u|^2)/(1 + \lambda^2 |u|^2) > 0$ (\leandecl{mobiusDilation\_\allowbreak isSmoothOrientedDiffeo}).
+
+\subsection{Global Hadamard logarithmic-whitening diffeomorphism on \texorpdfstring{$\mathbb{R}^d$}{Rd} and \texorpdfstring{$\mathbb{S}^d$}{Sd}}
+
+Given an arbitrary smooth metric $\mathfrak{g}$ on $\mathbb{S}^d$ with raw south metric $G_S$, its value $G_0 := G_S(0)$ is symmetric positive-definite, with real spectral decomposition $G_0 = Q\,\mathrm{diag}(\mu_0, \ldots, \mu_{d-1})\,Q^{\mathsf{T}}$ ($Q \in \mathrm{O}_d$, $\mu_k > 0$) and positive-definite square root $G_0^{1/2} = Q\,\mathrm{diag}(\mu_k^{1/2})\,Q^{\mathsf{T}}$ ($\det G_0^{1/2} > 0$). A naive affine map $u \mapsto G_0^{-1/2} u$ would fail to extend smoothly across the north pole $N$ unless $G_0$ is already a scalar multiple of $I_d$, whereas interpolating linearly between $G_0^{1/2}$ and $I_d$ could lose invertibility of the Jacobian at large anisotropy. We eliminate both issues simultaneously by interpolating in the \emph{matrix logarithm} along a scaled radial cutoff: define the one-parameter symmetric positive-definite family
+
+\[
+P(s) := Q\,\mathrm{diag}\bigl(e^{(s/2)\log \mu_0}, \ldots, e^{(s/2)\log \mu_{d-1}}\bigr)\,Q^{\mathsf{T}}, \qquad s \in [0, 1],
+\]
+
+so that $P(0) = I_d$, $P(1) = G_0^{1/2}$, and $P'(s) = Q\,\mathrm{diag}\bigl(\tfrac{1}{2}(\log \mu_k) e^{(s/2)\log \mu_k}\bigr)\,Q^{\mathsf{T}}$. Because a single-scale cutoff $\chi(|u|^2/R^2)$ leaves the radial shear $R^{-2}|u|^2 = O(1)$ independent of $R$, we temper the transition along a \emph{logarithmic radial cutoff} of width $N \ge 1$: set $\eta_N(u) := 1$ for $u = 0$ and $\eta_N(u) := \chi\bigl(\log(|u|^2) / N\bigr)$ for $u \ne 0$, and define
+
+\[
+\Psi_N(u) := P\bigl(\eta_N(u)\bigr)\,u, \qquad u \in \mathbb{R}^d.
+\]
+
+Since $\chi(t) = 1$ for $t \le 1/4$ and $\chi(t) = 0$ for $t \ge 3/4$, we have $\eta_N \in C^\infty(\mathbb{R}^d)$ with $0 \le \eta_N \le 1$, $\Psi_N(u) = G_0^{1/2} u$ on the ball $\{|u| \le e^{N/8}\}$ (containing $\{|u| \le 1\}$, so $\Psi_N(0) = 0$ and $D\Psi_N(0) = G_0^{1/2}$), and $\Psi_N(u) = u$ identically on $\{|u| \ge e^{3N/8}\}$ (in particular for all $|u| \ge e^{N/2}$). For $u \ne 0$ and $h \in \mathbb{R}^d$,
+
+\[
+D\Psi_N(u)\,h = P\bigl(\eta_N(u)\bigr)\,h + \frac{2\,\chi'(\log(|u|^2)/N)}{N\,|u|^2}\,\langle u, h \rangle\,P'\bigl(\eta_N(u)\bigr)\,u.
+\]
+
+Set $m := \min_{0 \le k < d} \min(1, \mu_k^{1/2}) > 0$, $M_1 := 1 + \max_{0 \le k < d} \frac{1}{2}|\log \mu_k| \max(1, \mu_k^{1/2})$, and $K := \sup_{t \in [0, 1]} |\chi'(t)| < \infty$. By orthogonality of $Q$, $\langle h, P(s) h \rangle \ge m |h|^2$ and $|\langle h, P'(s) u \rangle| \le M_1 |h|\,|u|$ for all $s \in [0, 1]$, while $|\langle u, h \rangle|\,|u| = O(|u|^2)$ cancels identically against $|u|^{-2}$, yielding for \emph{every} $u, h \in \mathbb{R}^d$:
+
+\[
+\langle h, D\Psi_N(u)\,h \rangle \ge \Bigl(m - \frac{2 K M_1}{N}\Bigr)\,|h|^2.
+\]
+
+Choosing $N > 4 K M_1 / m$ gives the uniform global quadratic coercivity
+
+\[
+\langle h, D\Psi_N(u)\,h \rangle \ge \frac{m}{2}\,|h|^2 \qquad \forall u, h \in \mathbb{R}^d.
+\]
+
+Three consequences follow immediately without any topological degree theory:
+
+\begin{enumerate}
+\item \emph{Global injectivity and positive Jacobian:} for $u \ne v$, the fundamental theorem of calculus gives $\langle u - v, \Psi_N(u) - \Psi_N(v) \rangle = \int_0^1 \langle u - v, D\Psi_N(v + t(u - v))(u - v) \rangle\,dt \ge \frac{m}{2}|u - v|^2 > 0$, so $\Psi_N$ is injective and $\det D\Psi_N(u) > 0$ everywhere (by connectedness of $\mathbb{R}^d$ and $\det D\Psi_N(0) = \det G_0^{1/2} > 0$, since $D\Psi_N(u)$ has trivial kernel everywhere).
+\item \emph{Global surjectivity (elementary Hadamard argument):} by the inverse function theorem, $\Psi_N(\mathbb{R}^d)$ is open in $\mathbb{R}^d$; since $|\Psi_N(u)| \ge \frac{m}{2}|u|$ (taking $v = 0$), preimages of bounded sets are bounded, so $\Psi_N(\mathbb{R}^d)$ is also closed in $\mathbb{R}^d$, hence $\Psi_N(\mathbb{R}^d) = \mathbb{R}^d$ by connectedness.
+\item \emph{Smooth inverse and compact deviation from the identity:} the global inverse $\Phi_0 := \Psi_N^{-1} \colon \mathbb{R}^d \to \mathbb{R}^d$ is $C^\infty$ by the smooth inverse function theorem, satisfies $\Phi_0(u) = G_0^{-1/2} u$ near $0$ (in particular on $\{|u| < r_0\}$ where $r_0 = \frac{m}{2}$), satisfies $\Phi_0(u) = u$ for all $|u| \ge e^{N/2}$, and satisfies $\Phi_0(u) = 0 \iff u = 0$.
+\end{enumerate}
+
+Lifting $\Phi_0$ to $\mathbb{S}^d$ by $\Phi(\iota_S(u)) := \iota_S(\Phi_0(u))$ and $\Phi(N) := N$, in north stereographic coordinates $\Phi$ equals $\mathcal{I} \circ \Phi_0 \circ \mathcal{I} = \mathrm{id}$ throughout the punctured neighborhood $\{0 < |w| < e^{-N/2}\}$ and at $w = 0$, hence is $C^\infty$ across $N$ as well, giving a global orientation-preserving smooth diffeomorphism $\Phi \in \mathrm{Diff}_+^\infty((\mathbb{S}^d, \mathfrak{g}), (\mathbb{S}^d, \mathfrak{g}))$ fixing $S$ and $N$.
+
+\subsection{Sharp all-regime decay of \texorpdfstring{$E_p(\psi_\lambda \circ \Phi)$}{Ep(  )} and proof of Theorem 1.2(3)--(4)}
+
+\begin{proof}[Proof of Theorem~1.2(3)--(4)]
+Let $P := G_0^{-1/2} = D\Phi_0(0)$, so $P^{\mathsf{T}} G_S(0) P = I_d$. On $\{|u| < r_0\}$, the normalized metric $A(u) := P^{\mathsf{T}} G_S(u) P$ is $C^\infty$, symmetric positive-definite, and satisfies $A(0) = I_d$, hence $\|A(u) - I_d\|_{\mathrm{F}} \le L |u|$ on $\{|u| \le \min(r_0, 1)\}$ by the mean value theorem. Pick $r_1 \in (0, \min(r_0, 1))$ small enough that every eigenvalue $\nu_k(u)$ of $A(u)$ lies in $[1/2, 3/2]$ for $|u| \le r_1$. By Theorem~1.1(1) applied twice (first with $J_1 = P$, $J_2 = I_d$, then with $J_1 = A(u)^{-1/2}$, $J_2 = I_d$),
+
+\begin{align*}
+\mathrm{dist}\bigl(P, \mathrm{CO}(G_S(u), I_d)\bigr) &= \mathrm{dist}\bigl(I_d, \mathrm{CO}(A(u), I_d)\bigr) \\
+&= \mathrm{dist}\bigl(A(u)^{-1/2}, \mathrm{CO}(I_d, I_d)\bigr) \le \|A(u)^{-1/2} - I_d\|_{\mathrm{F}}.
+\end{align*}
+
+Since $|\nu^{-1/2} - 1| = |\nu - 1| / (\nu^{1/2}(1 + \nu^{1/2})) \le 2|\nu - 1|$ for all $\nu \ge 1/2$, diagonalizing $A(u)$ gives $\|A(u)^{-1/2} - I_d\|_{\mathrm{F}} \le 2\|A(u) - I_d\|_{\mathrm{F}} \le 2 L |u|$, proving the first-order Lipschitz vanishing
+
+\[
+\mathrm{dist}\bigl(D\Phi_0(u), \mathrm{CO}(G_S(u), I_d)\bigr) \le C_1 |u| \qquad (|u| \le r_1).
+\]
+
+Now fix $\lambda \ge 2$ and consider $f_\lambda := \psi_\lambda \circ \Phi \in \mathrm{Diff}_+^\infty((\mathbb{S}^d, \mathfrak{g}), (\mathbb{S}^d, g_\circ))$, whose raw south representation is $u \mapsto \lambda \Phi_0(u)$ with Jacobian $\lambda D\Phi_0(u)$. Scaling the target metric $G_\circ(\lambda \Phi_0(u)) = \frac{4}{(1 + \lambda^2 |\Phi_0(u)|^2)^2} I_d$ and using positive $1$-homogeneity (Theorem~1.1(2)) gives the exact pointwise identity
+
+\[
+\delta_{\mathfrak{g}, g_\circ}(f_\lambda)(\iota_S(u)) = \frac{2\lambda}{1 + \lambda^2 |\Phi_0(u)|^2}\,\mathrm{dist}\bigl(D\Phi_0(u), \mathrm{CO}(G_S(u), I_d)\bigr),
+\]
+
+and thus $E_p^{\mathfrak{g}, g_\circ}(f_\lambda) = \int_{\mathbb{R}^d} \delta_{\mathfrak{g}, g_\circ}(f_\lambda)(\iota_S(u))^p \sqrt{\det G_S(u)}\,du$. Notice further that $|\Phi_0(u)| \ge c_0 |u|$ on all of $\mathbb{R}^d$ (for $c_0 > 0$, from the upper bound on $\|D\Psi_N\|$), and for $|u| \ge R_0 := e^{N/2}$ we have $\Phi_0(u) = u$, $D\Phi_0(u) = I_d$, and by compatibility with the smooth metric $G_N$ at the north pole ($w = \mathcal{I}(u) \to 0$ as $|u| \to \infty$),
+
+\begin{gather*}
+\mathrm{dist}\bigl(I_d, \mathrm{CO}(G_S(u), I_d)\bigr) = |u|^2\,\mathrm{dist}\bigl(I_d, \mathrm{CO}(G_N(\mathcal{I}(u)), I_d)\bigr) \le C_2 (1 + |u|^2), \\ \sqrt{\det G_S(u)} \le C_3 (1 + |u|^2)^{-d}.
+\end{gather*}
+
+Split $\mathbb{R}^d$ into the inner whitening region $U_1 := \{|u| \le r_1\}$ and the outer region $U_2 := \{|u| > r_1\}$:
+
+\begin{enumerate}
+\item \textbf{Outer region $U_2$:} For $|u| > r_1$, we have $1 + \lambda^2 |\Phi_0(u)|^2 \ge \lambda^2 c_0^2 |u|^2$, so $\frac{2\lambda}{1 + \lambda^2 |\Phi_0(u)|^2} \le C_4 \lambda^{-1} (1 + |u|^2)^{-1}$. Together with the growth and volume bounds above (using compactness on $\{r_1 \le |u| \le R_0\}$ and the inversion decay on $\{|u| > R_0\}$), the integrand on $U_2$ is bounded by $C_5 \lambda^{-p} (1 + |u|^2)^{-d}$, which integrates over $\mathbb{R}^d$ to $O(\lambda^{-p})$ because $d > d/2$ for every $d \ge 1$. Note that for $p \ge d$, $\lambda^{-p} \le \lambda^{-d}$ (and $\lambda^{-d} \le (\log 2)^{-1} \lambda^{-d} \log \lambda$ for $\lambda \ge 2$).
+\item \textbf{Inner whitening region $U_1$:} On $\{|u| \le r_1\}$, $\sqrt{\det G_S(u)} \le C_6$, $|\Phi_0(u)| \ge c_0 |u|$, and $\mathrm{dist}(D\Phi_0(u), \mathrm{CO}(G_S(u), I_d)) \le C_1 |u|$, so changing variables to $y = \lambda u$ yields
+
+\[
+\int_{U_1} \delta(f_\lambda)^p \sqrt{\det G_S}\,du \le C_7 \int_{|u| \le r_1} \Bigl(\frac{\lambda |u|}{1 + c_0^2 \lambda^2 |u|^2}\Bigr)^p du = C_7 \lambda^{-d} \int_{|y| \le \lambda r_1} \Bigl(\frac{|y|}{1 + c_0^2 |y|^2}\Bigr)^p dy.
+\]
+\end{enumerate}
+
+Now evaluate the three regimes in $p$:
+
+\begin{itemize}
+\item \emph{Supercritical $p > d$:} $\bigl(\frac{|y|}{1 + c_0^2 |y|^2}\bigr)^p \le C_8 (1 + |y|^2)^{-p/2}$ is globally integrable over all of $\mathbb{R}^d$ because $p/2 > d/2$, giving the uniform bound $O(\lambda^{-d})$.
+\item \emph{Critical $p = d$:} On $\{|y| \le 1\}$ the integrand is bounded; on $\{1 < |y| \le \lambda r_1\}$ it is bounded by $c_0^{-2d} |y|^{-d}$, whose integral over the dyadic/spherical annulus $\{1 < |y| \le \lambda r_1\}$ is $\omega_{d-1} \log(\lambda r_1) = O(\log \lambda)$ for $\lambda \ge 2$, giving $O(\lambda^{-d} \log \lambda)$.
+\item \emph{Subcritical $0 < p < d$:} On $\{|y| \le \lambda r_1\}$, bounding $\frac{|y|}{1 + c_0^2 |y|^2} \le c_0^{-2} |y|^{-1}$ yields the integral bound $\lambda^{-d} \int_{|y| \le \lambda r_1} |y|^{-p}\,dy = C_9 \lambda^{-d} (\lambda r_1)^{d - p} = C_{10} \lambda^{-p}$ (integrating by dyadic shells $2^{-k-1} \lambda r_1 < |y| \le 2^{-k} \lambda r_1$, whose sum $\sum_{k=0}^\infty 2^{-k(d-p)}$ converges since $d - p > 0$).
+\end{itemize}
+
+Combining $U_1$ and $U_2$ gives all three sharp bounds of Theorem~1.2(3) (\leandecl{closed\_\allowbreak sphere\_\allowbreak universal\_\allowbreak diffeo\_\allowbreak energy\_\allowbreak decay}). Since $\lambda^{-d} \to 0$, $\lambda^{-d}\log\lambda \to 0$, and $\lambda^{-p} \to 0$ as $\lambda \to \infty$ while $E_p \ge 0$, both $\inf_{\mathrm{Diff}_+^\infty} E_p = 0$ and $\inf_{\mathcal{F}} E_p = 0$ follow immediately (\leandecl{closed\_\allowbreak sphere\_\allowbreak universal\_\allowbreak diffeo\_\allowbreak inf\_\allowbreak zero}).
+
+Finally, for $d \ge 3$, equip $\mathbb{S}^d$ with $\mathfrak{g}_d^{\mathrm{def}}$ and $g_\circ$. Suppose there existed a smooth conformal immersion $f \colon (\mathbb{S}^d, \mathfrak{g}_d^{\mathrm{def}}) \to (\mathbb{S}^d, g_\circ)$. Choose $e_2 \in \{e_S, e_N\}$ with $f(N) \in e_2.\mathrm{source}$, and pull back $f$ on a small open ball $U \subset \{|w| < 1\} \subset \mathbb{R}^d$ centered at $0$ via $\iota_N$ and $\pi_2 := \mathcal{L} \circ e_2$ to obtain a smooth map $\varphi \colon U \to \mathbb{R}^d$ satisfying $(d\varphi_w)^{\mathsf{T}}\bigl(\frac{4}{(1 + |\varphi(w)|^2)^2} I_d\bigr)\,d\varphi_w = c(\iota_N(w))^2 \frac{4}{(1 + |w|^2)^2} B_N(w)$ for all $w \in U$, where $c(\iota_N(w))^2 = d^{-1}\,\mathrm{tr}\bigl(G_N^{\mathrm{def}}(w)^{-1} (d\varphi_w)^{\mathsf{T}} G_\circ(\varphi(w))\,d\varphi_w\bigr)$ is $C^\infty$ and strictly positive on $U$. Since $\beta(z) = 4/(1 + |z|^2)^2 \in C^\infty(\mathbb{R}^d)$ and $\alpha(w) = 4 c(\iota_N(w))^2 / (1 + |w|^2)^2 \in C^\infty(U)$ are strictly positive, this contradicts Theorem~1.2(2) when $d = 3$ and Theorem~1.2(1) when $d \ge 4$ (\leandecl{closed\_\allowbreak sphere\_\allowbreak diffeo\_\allowbreak disproof\_\allowbreak all\_\allowbreak dim}).
+\end{proof}
+
+\section{Exact Untwisted M\"obius Phase Transitions and Stereographic Beta Limits}
+
+\subsection{Fubini--Schwinger evaluation of the stereographic Beta integral}
+
+\begin{proof}[Proof of Theorem~1.3(1)]
+For every $d \ge 1$ and $q > d/2$, we evaluate $I_d(q) := \int_{\mathbb{R}^d} (1 + |y|^2)^{-q}\,dy$ by the Schwinger--Gamma representation and Tonelli/Fubini factorization (avoiding any appeal to spherical-coordinate integration). For every $a > 0$ and $q > 0$, substituting $s = a t$ in $\Gamma(q) = \int_0^\infty s^{q-1} e^{-s}\,ds$ gives
+
+\[
+a^{-q} = \frac{1}{\Gamma(q)} \int_0^\infty t^{q-1} e^{-a t}\,dt.
+\]
+
+Applying this at $a = 1 + \sum_{k=0}^{d-1} y_k^2 > 0$, interchanging the nonnegative integrals over $\mathbb{R}^d$ and $(0, \infty)$ by Tonelli's theorem, factoring $\int_{\mathbb{R}^d} \prod_{k=0}^{d-1} e^{-t y_k^2}\,dy = \bigl(\int_{\mathbb{R}} e^{-t r^2}\,dr\bigr)^d = (\pi / t)^{d/2}$ via the one-dimensional Gaussian integral for each $t > 0$, and recognizing the remaining $t$-integral as $\Gamma(q - d/2)$ (convergent because $q - d/2 > 0$) yields
+
+\begin{align*}
+\int_{\mathbb{R}^d} (1 + |y|^2)^{-q}\,dy &= \frac{\pi^{d/2}}{\Gamma(q)} \int_0^\infty t^{q - d/2 - 1} e^{-t}\,dt \\
+&= \frac{\pi^{d/2}\,\Gamma(q - d/2)}{\Gamma(q)}.
+\end{align*}
+
+At $q = d$ ($d \ge 1$), Legendre's duplication identity $\Gamma(d) = \Gamma(2 \cdot \frac{d}{2}) = \pi^{-1/2} 2^{d-1} \Gamma(\frac{d}{2})\,\Gamma(\frac{d+1}{2})$ simplifies $I_d(d) = 2^{1-d} \pi^{(d+1)/2} / \Gamma((d+1)/2)$. Integrating $\sqrt{\det G_\circ(u)} = 2^d (1 + |u|^2)^{-d}$ over $\mathbb{R}^d$ therefore gives $\mathrm{Vol}(\mathbb{S}^d, g_\circ) = 2^d I_d(d) = 2\pi^{(d+1)/2} / \Gamma((d+1)/2)$ (\leandecl{roundSphere\_\allowbreak volume}). For the critical transition $p = d/2$, integrating the same Schwinger representation on the truncated ball $\{|y|^2 \le R^2\}$ (or via the asymptotic tail $I_d(d/2, R) := \int_{|y| \le R} (1 + |y|^2)^{-d/2}\,dy$) shows $\lim_{R \to \infty} (\log R)^{-1} \int_{|y| \le R} (1 + |y|^2)^{-d/2}\,dy = \frac{2\pi^{d/2}}{\Gamma(d/2)}$: indeed, by spherical scaling of the Gaussian measure $\int_{\mathbb{R}^d} e^{-|y|^2} f(|y|^2)\,dy$, passing through the one-dimensional radial measure $\mu_{\mathrm{rad}} := (y \mapsto |y|)_*(\mathrm{Leb}_{\mathbb{R}^d}) = \omega_{d-1} r^{d-1}\,dr$ with $\omega_{d-1} = \frac{2\pi^{d/2}}{\Gamma(d/2)}$ (recovered immediately from $\int_0^\infty e^{-r^2} \omega_{d-1} r^{d-1}\,dr = \frac{1}{2}\omega_{d-1}\Gamma(d/2) = \pi^{d/2}$) gives $\int_1^R (1 + r^2)^{-d/2} \omega_{d-1} r^{d-1}\,dr = \omega_{d-1} \log R + O(1)$ as $R \to \infty$ (\leandecl{integral\_\allowbreak one\_\allowbreak add\_\allowbreak norm\_\allowbreak sq\_\allowbreak rpow}).
+\end{proof}
+
+\subsection{Three-regime untwisted asymptotic analysis and answer to C M}
+
+\begin{proof}[Proof of Theorem~1.3(2)--(5)]
+Fix $d \ge 2$, $p > 0$, $\lambda > 0$, and any stereographic-atlas metric $\mathfrak{g}$ on $\mathbb{S}^d$ with raw south metric $G_S$ and raw north metric $G_N$. Setting
+
+\[
+H_p(u) := \bigl(2\,\mathrm{dist}(I_d, \mathrm{CO}(G_S(u), I_d))\bigr)^p \sqrt{\det G_S(u)} \qquad (u \in \mathbb{R}^d),
+\]
+
+the function $H_p \colon \mathbb{R}^d \to [0, \infty)$ is continuous, satisfies
+
+\[
+H_p(0) = \delta_S^p \sqrt{\det G_S(0)} = 2^d\,\delta_S^p\,\rho_S,
+\]
+
+satisfies the pointwise identity $H_p(u) = (1 + |u|^2)^p\,\delta_{\mathfrak{g}, g_\circ}(\mathrm{id})(\iota_S(u))^p \sqrt{\det G_S(u)}$, and satisfies the exact global tail bound $0 \le H_p(u) \le M_H\,(1 + |u|^2)^{p - d}$ for all $u \in \mathbb{R}^d$: on $\{|u| \le 1\}$ by continuity and compactness, and on $\{|u| \ge 1\}$ by the inversion identities $\mathrm{dist}(I_d, \mathrm{CO}(G_S(u), I_d)) = |u|^2\,\mathrm{dist}(I_d, \mathrm{CO}(G_N(\mathcal{I}(u)), I_d))$ and $\sqrt{\det G_S(u)} = |u|^{-2d}\sqrt{\det G_N(\mathcal{I}(u))}$ together with compactness of $\{|w| \le 1\}$. Since $D(\pi_S \circ \psi_\lambda \circ \iota_S)(u) = \lambda I_d$, the untwisted conformal energy admits the exact master representation
+
+\begin{align*}
+E_p^{\mathfrak{g}, g_\circ}(\psi_\lambda) &= \int_{\mathbb{R}^d} \Bigl(\frac{\lambda}{1 + \lambda^2 |u|^2}\Bigr)^p H_p(u)\,du \\
+&= \lambda^{p - d} \int_{\mathbb{R}^d} \frac{H_p(y / \lambda)}{(1 + |y|^2)^p}\,dy.
+\end{align*}
+
+\begin{enumerate}
+\item \textbf{Regime $p > d/2$ (\leandecl{untwisted\_\allowbreak mobius\_\allowbreak superhalf\_\allowbreak limit}).} Assume $\lambda \ge 1$. For every $y \in \mathbb{R}^d$, $1 + |y/\lambda|^2 \le 1 + |y|^2$, so using the tail bound on $H_p$ gives the $\lambda$-independent majorant: if $p \le d$, then $(1 + |y/\lambda|^2)^{p - d} \le 1$, so $(1 + |y|^2)^{-p} H_p(y/\lambda) \le M_H (1 + |y|^2)^{-p} \in L^1(\mathbb{R}^d)$ since $p > d/2$; if $p > d$, then $(1 + |y/\lambda|^2)^{p - d} \le (1 + |y|^2)^{p - d}$, so $(1 + |y|^2)^{-p} H_p(y/\lambda) \le M_H (1 + |y|^2)^{-d} \in L^1(\mathbb{R}^d)$ since $d > d/2$ for $d \ge 1$. As $\lambda \to \infty$, $H_p(y/\lambda) \to H_p(0) = 2^d \delta_S^p \rho_S$ pointwise for every $y \in \mathbb{R}^d$. Dominated convergence and Theorem~1.3(1) yield
+
+\begin{align*}
+\lim_{\lambda \to \infty} \lambda^{d - p}\,E_p^{\mathfrak{g}, g_\circ}(\psi_\lambda) &= H_p(0) \int_{\mathbb{R}^d} (1 + |y|^2)^{-p}\,dy \\
+&= \frac{2^d \pi^{d/2} \Gamma(p - d/2)}{\Gamma(p)}\,\delta_S^p\,\rho_S,
+\end{align*}
+\end{enumerate}
+
+reducing at $p = d$ to $\delta_S^d \rho_S\,\mathrm{Vol}(\mathbb{S}^d, g_\circ)$.
+
+\begin{enumerate}
+\item \textbf{Regime $p = d/2$ (\leandecl{untwisted\_\allowbreak mobius\_\allowbreak critical\_\allowbreak half\_\allowbreak limit}).} Fix any $\varepsilon > 0$ and pick $\delta \in (0, 1)$ by continuity at $0$ so that $|H_{d/2}(u) - H_{d/2}(0)| \le \varepsilon$ whenever $|u| \le \delta$. For $\lambda > \delta^{-1}$, split $\lambda^{d/2} E_{d/2}(\psi_\lambda) = \int_{|y| \le \delta\lambda} (1 + |y|^2)^{-d/2} H_{d/2}(y/\lambda)\,dy + \int_{|y| > \delta\lambda} (1 + |y|^2)^{-d/2} H_{d/2}(y/\lambda)\,dy$. On $\{|y| > \delta\lambda\}$ (i.e. $|u| > \delta$), returning to $u = y/\lambda$ gives
+
+\[
+\int_{|u| > \delta} \frac{\lambda^{d/2} H_{d/2}(u)}{(1 + \lambda^2 |u|^2)^{d/2}}\,du \le M_H \int_{|u| > \delta} |u|^{-d} (1 + |u|^2)^{-d/2}\,du = O_\delta(1),
+\]
+\end{enumerate}
+
+which vanishes upon dividing by $\log \lambda$ as $\lambda \to \infty$ (the integral converges since $|u|^{-d}(1 + |u|^2)^{-d/2} \le \delta^{-d}(1 + |u|^2)^{-d/2}$ on $\{\delta < |u| \le 1\}$ and $\le (1 + |u|^2)^{-d}$ on $\{|u| > 1\}$). On $\{|y| \le \delta\lambda\}$, $|H_{d/2}(y/\lambda) - H_{d/2}(0)| \le \varepsilon$, while $(\log \lambda)^{-1} \int_{|y| \le \delta\lambda} (1 + |y|^2)^{-d/2}\,dy = \frac{\log(\delta\lambda)}{\log\lambda} \cdot (\log(\delta\lambda))^{-1} I_d(d/2, \delta\lambda) \to \frac{2\pi^{d/2}}{\Gamma(d/2)}$. Since $\varepsilon > 0$ is arbitrary, $(\lambda^{d/2}/\log\lambda) E_{d/2}(\psi_\lambda) \to H_{d/2}(0) \cdot \frac{2\pi^{d/2}}{\Gamma(d/2)} = \frac{2^{d+1}\pi^{d/2}}{\Gamma(d/2)}\,\delta_S^{d/2}\,\rho_S$.
+
+\begin{enumerate}
+\item \textbf{Regime $0 < p < d/2$ (\leandecl{untwisted\_\allowbreak mobius\_\allowbreak subhalf\_\allowbreak limit}).} Express $\lambda^p E_p(\psi_\lambda)$ as the integral $\int_{\mathbb{R}^d} \bigl(\frac{\lambda^2}{1 + \lambda^2 |u|^2}\bigr)^p H_p(u)\,du$. For every $u \ne 0$, $\bigl(\frac{\lambda^2}{1 + \lambda^2 |u|^2}\bigr)^p \le |u|^{-2p}$ and tends to $|u|^{-2p}$ as $\lambda \to \infty$. The dominant $M_H |u|^{-2p} (1 + |u|^2)^{p - d}$ is integrable on $\mathbb{R}^d$: on $\{|u| < 1\}$ it is bounded by $M_H |u|^{-2p} \in L^1(B_1)$ because $2p < d$, and on $\{|u| \ge 1\}$ it is bounded by $2^p M_H (1 + |u|^2)^{-p - (d - 2p)} \le 2^p M_H (1 + |u|^2)^{-(d - p)} \in L^1(\mathbb{R}^d)$ because $d - p > d/2$. By dominated convergence,
+
+\begin{align*}
+\lim_{\lambda \to \infty} \lambda^p\,E_p^{\mathfrak{g}, g_\circ}(\psi_\lambda) &= \int_{\mathbb{R}^d} \Bigl(\frac{1 + |u|^2}{|u|^2}\Bigr)^p \delta_{\mathfrak{g}, g_\circ}(\mathrm{id})(\iota_S(u))^p \sqrt{\det G_S(u)}\,du \\
+&= \int_{\mathbb{S}^d} \Bigl(\frac{2}{1 + x_0}\Bigr)^p \delta_{\mathfrak{g}, g_\circ}(\mathrm{id})(x)^p\,\mathrm{dVol}_{\mathfrak{g}}(x),
+\end{align*}
+\end{enumerate}
+
+since $1 + \iota_S(u)_0 = 2 |u|^2 / (1 + |u|^2)$.
+
+\begin{enumerate}
+\item \textbf{Collapse criterion and closed-form invariants on $\mathfrak{g}_d^{\mathrm{def}}$ (\leandecl{untwisted\_\allowbreak mobius\_\allowbreak tendsto\_\allowbreak zero\_\allowbreak iff}, \leandecl{deformedSphere\_\allowbreak southPole\_\allowbreak invariants\_\allowbreak and\_\allowbreak divergence}).} Because $\rho_S > 0$ and $\Gamma(p - d/2)/\Gamma(p) > 0$ for all $p > d/2$, parts (2)--(4) immediately yield $E_p(\psi_\lambda) \to 0$ when $0 < p < d$ (at rate $O(\lambda^{p-d})$ for $d/2 < p < d$, $O(\lambda^{-d/2}\log\lambda)$ for $p = d/2$, and $O(\lambda^{-p})$ for $0 < p < d/2$), yield $E_d(\psi_\lambda) \to \delta_S^d \rho_S \mathrm{Vol}(\mathbb{S}^d, g_\circ) > 0$ when $p = d$ and $\delta_S > 0$, and yield $E_p(\psi_\lambda) \sim c_{d,p} \delta_S^p \rho_S \lambda^{p-d} \to +\infty$ when $p > d$ and $\delta_S > 0$. Conversely, when $\delta_S = 0$, the smoothness of $G_S$ and Theorem~1.1(1)--(2) give the first-order Lipschitz bound $\mathrm{dist}(I_d, \mathrm{CO}(G_S(u), I_d)) \le C |u|$ near $0$, so the exact argument of Section~4.3 yields $E_p(\psi_\lambda) \to 0$ for \emph{every} $p > 0$.
+\end{enumerate}
+
+For $\mathfrak{g}_d^{\mathrm{def}}$ ($d \ge 3$), at $u = 0$ we have $G_S^{\mathrm{def}}(0) = 4\,\mathrm{diag}(4, 1, \ldots, 1)$, so $\det G_S^{\mathrm{def}}(0) = 4^{d+1}$ and $\rho_S = 2^{-d} \cdot 2^{d+1} = 2$. By Theorem~1.1(1) with $J_1 = \frac{1}{2}\mathrm{diag}(\frac{1}{2}, 1, \ldots, 1)$ and $J_2 = \frac{1}{2} I_d$, $\delta_S = \mathrm{dist}(A, \mathrm{CO}(I_d, I_d))$ for $A = \mathrm{diag}(\frac{1}{2}, 1, \ldots, 1)$, whose singular values are $(1, \ldots, 1, \frac{1}{2})$ with $\det A = \frac{1}{2} > 0$. By Theorem~1.1(3),
+
+\begin{align*}
+\delta_S^2 &= \Bigl(\frac{1}{4} + d - 1\Bigr) - \frac{1}{d}\Bigl(d - \frac{1}{2}\Bigr)^2 \\
+&= \frac{d - 1}{4 d}, \qquad \delta_S = \frac{1}{2}\sqrt{\frac{d - 1}{d}} > 0.
+\end{align*}
+
+Table~1 records the resulting exact curvature invariants and asymptotic constants on $(\mathbb{S}^d, \mathfrak{g}_d^{\mathrm{def}})$ for $d = 3, 4, 5, 6$ (with $c_{d, d+1} := \lim_{\lambda \to \infty} \lambda^{-1} E_{d+1}(\psi_\lambda) = \frac{1}{2}\delta_S \lim_{\lambda \to \infty} E_d(\psi_\lambda)$).
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact curvature obstructions, south-pole invariants ($\rho_S = 2$), and untwisted M\"obius asymptotic constants on $(\mathbb{S}^d, \mathfrak{g}_d^{\mathrm{def}}) \to (\mathbb{S}^d, g_\circ)$, rounded to $8$ decimal places.}
+{\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}clrrrrr@{}}
+\toprule
+$d$ & Obstruction & $\delta_S$ & $\mathrm{Vol}(\mathbb{S}^d, g_\circ)$ & $\lim E_d$ & $\lim \frac{\lambda^{d/2}}{\log\lambda} E_{d/2}$ & $\lim \lambda^{-1} E_{d+1}$ \\
+\midrule
+$3$ & $C_{001} = -1/12$ & $0.40824829$ & $19.73920880$ & $2.68616608$ & $52.44648767$ & $0.54831136$ \\
+$4$ & $W_{0202} = -1/6$ & $0.43301270$ & $26.31894507$ & $1.85055083$ & $118.43525281$ & $0.40065601$ \\
+$5$ & $W_{0202} = -1/4$ & $0.44721360$ & $31.00627668$ & $1.10931428$ & $225.28690371$ & $0.24805021$ \\
+$6$ & $W_{0202} = -3/10$ & $0.45643546$ & $33.07336179$ & $0.59811491$ & $377.39638138$ & $0.13650043$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Two-Dimensional Closed Flat-Torus Dichotomy and Bounded-Degree Rigidity}
+
+\subsection{Flat rectangular tori, smooth universal-covering lifts, and the FTC--Schwarz degree formula}
+
+Identify $\mathbb{T}^2 := \mathbb{S}^1 \times \mathbb{S}^1$ (\leandecl{FlatTorus}) with universal covering projection $\pi(u_0, u_1) := \bigl((\cos 2\pi u_0, \sin 2\pi u_0), (\cos 2\pi u_1, \sin 2\pi u_1)\bigr)$ (\leandecl{torusProj}), whose fibers are the $\mathbb{Z}^2$-cosets $u + \mathbb{Z}^2$. Around every $a \in \mathbb{R}^2$, inverting $\pi$ on the arc product $\{|u_0 - a_0| < 1/4,\ |u_1 - a_1| < 1/4\}$ and translating the first coordinate by $+1$ yields an open chart $e_a$ taking values in $\{|v_0 - 1| < 1/4,\ |v_1| < 1/4\} \subset \{v_0 > 3/4\} \subset \mathbb{H}^2$. All overlap transitions are pure Euclidean translations $v \mapsto v + c$ with Jacobian $I_2$, so assigning the constant metric $G_L := \mathrm{diag}(1, L^2)$ ($L > 0$) and the pushed-forward volume measure $\mu_L := L \cdot \pi_*(\mathrm{Leb}|_{[0, 1)^2})$ (of total volume $L$) gives a closed connected oriented smooth $2$-dimensional Riemannian structure $\mathfrak{g}_L$ (\leandecl{IsFlatTorus}).
+
+For every continuous map $f \colon \mathbb{T}^2 \to \mathbb{T}^2$, elementary Lebesgue-number path lifting along $[0, 1]$ constructs a continuous lift $F \colon \mathbb{R}^2 \to \mathbb{R}^2$ satisfying $\pi \circ F = f \circ \pi$ and a unique integer matrix $M_f \in M_2(\mathbb{Z})$ (\leandecl{torusLinearMap}) such that
+
+\[
+F(u + m) = F(u) + M_f m \qquad \forall u \in \mathbb{R}^2,\ m \in \mathbb{Z}^2.
+\]
+
+When $f$ is a smooth immersion, $F$ is $C^\infty$ on $\mathbb{R}^2$, its Jacobian matrix $DF(u) \in M_2(\mathbb{R})$ equals $J_{e_1, e_2}(f)(\pi(u))$ for \emph{every} pair of charts around $\pi(u)$ and $f(\pi(u))$, $\det DF(u) \ne 0$ everywhere, and each partial derivative $\partial_j F_i$ is $\mathbb{Z}^2$-periodic. Applying Fubini's theorem and the fundamental theorem of calculus on $[0, 1)^2$ gives the mean-derivative identity
+
+\[
+\int_{[0, 1)^2} DF(u)\,du = M_f.
+\]
+
+Moreover, rewriting $\det DF = \partial_0 F_0\,\partial_1 F_1 - \partial_1 F_0\,\partial_0 F_1$ in divergence form $\partial_0(F_0\,\partial_1 F_1) - \partial_1(F_0\,\partial_0 F_1)$ by Schwarz's identity $\partial_0 \partial_1 F_1 = \partial_1 \partial_0 F_1$, integrating over $[0, 1)^2$ by Fubini and the fundamental theorem of calculus, and substituting the quasi-periodicity $F_0(1, u_1) - F_0(0, u_1) = (M_f)_{00}$ and $F_0(u_0, 1) - F_0(u_0, 0) = (M_f)_{01}$ yields the exact degree formula
+
+\begin{align*}
+\int_{[0, 1)^2} \det DF(u)\,du &= (M_f)_{00} \int_0^1 \partial_1 F_1(1, u_1)\,du_1 - (M_f)_{01} \int_0^1 \partial_0 F_1(u_0, 1)\,du_0 \\
+&= (M_f)_{00}(M_f)_{11} - (M_f)_{01}(M_f)_{10} = \det M_f = \deg(f).
+\end{align*}
+
+Since $\det DF(u)$ is continuous and nowhere zero on the connected space $\mathbb{R}^2$, it has constant strict sign on $[0, 1)^2$, so $\deg(f) \ne 0$ for every smooth immersion and $\deg(f) > 0$ for every orientation-preserving smooth immersion.
+
+Conversely, every $M \in M_2(\mathbb{Z})$ descends to a smooth map $f_M \colon \mathbb{T}^2 \to \mathbb{T}^2$ (\leandecl{torusMapOfMatrix}) with constant chart Jacobian $M$ and $M_{f_M} = M$: $f_M$ is a smooth immersion when $\det M \ne 0$, an orientation-preserving smooth immersion when $\det M > 0$, and an orientation-preserving smooth diffeomorphism when $\det M = 1$ (with inverse $f_{M^{-1}}$, since $M^{-1} \in \mathrm{SL}_2(\mathbb{Z})$).
+
+\subsection{Flat-torus distortion, Jensen lower bound, and proof of Theorem 1.4 and Theorem 1.5}
+
+Applying Theorem~1.1(1) with $J_1 = \mathrm{diag}(1, L_1^{-1})$ and $J_2 = \mathrm{diag}(1, L_2^{-1})$ reduces $(G_{L_1}, G_{L_2})$ to $(I_2, I_2)$ with $J_2^{-1} A J_1 = \bigl(\begin{smallmatrix} A_{00} & L_1^{-1} A_{01} \\ L_2 A_{10} & L_2 L_1^{-1} A_{11} \end{smallmatrix}\bigr)$, and Theorem~1.1(4) gives for every $A \in M_2(\mathbb{R})$:
+
+\[
+\mathrm{dist}\bigl(A, \mathrm{CO}(G_{L_1}, G_{L_2})\bigr) = \frac{\sqrt{(L_1 A_{00} - L_2 A_{11})^2 + (A_{01} + L_1 L_2 A_{10})^2}}{\sqrt{2}\,L_1}.
+\]
+
+Since $A \mapsto J_2^{-1} A J_1$ is linear, the function $\varphi_p(A) := \mathrm{dist}^p(A, \mathrm{CO}(G_{L_1}, G_{L_2}))$ is continuous and convex on $M_2(\mathbb{R})$ for every $p \ge 1$. For any smooth immersion $f \colon (\mathbb{T}^2, \mathfrak{g}_{L_1}) \to (\mathbb{T}^2, \mathfrak{g}_{L_2})$ and $p \ge 1$, since $\mathrm{Leb}|_{[0, 1)^2}$ is a probability measure, Jensen's inequality gives the fundamental sharp lower bound
+
+\begin{align*}
+E_p^{\mathfrak{g}_{L_1}, \mathfrak{g}_{L_2}}(f) &= L_1 \int_{[0, 1)^2} \varphi_p(DF(u))\,du \ge L_1\,\varphi_p\Bigl(\int_{[0, 1)^2} DF(u)\,du\Bigr) \\
+&= L_1\,\varphi_p(M_f),
+\end{align*}
+
+with equality whenever $f = f_M$ is linear (since $DF(u) \equiv M$ is constant).
+
+\begin{proof}[Proof of Theorem~1.4(1)]
+Suppose $f \colon (\mathbb{T}^2, \mathfrak{g}_{L_1}) \to (\mathbb{T}^2, \mathfrak{g}_{L_2})$ is a smooth conformal immersion (of either orientation), with lift $F$. At every $u \in \mathbb{R}^2$, $DF(u)^{\mathsf{T}} G_{L_2} DF(u) = c(u)^2 G_{L_1}$ implies the linear Cauchy--Riemann system $L_1 DF_{00}(u) = L_2 DF_{11}(u)$, $DF_{01}(u) = -L_1 L_2 DF_{10}(u)$ if $\det DF(u) > 0$, or the anti-holomorphic system $L_1 DF_{00}(u) = -L_2 DF_{11}(u)$, $DF_{01}(u) = L_1 L_2 DF_{10}(u)$ if $\det DF(u) < 0$. By constancy of the sign of $\det DF$ on $\mathbb{R}^2$, a single sign holds everywhere; integrating over $[0, 1)^2$ yields $L_1 M_{00} = \pm L_2 M_{11}$ and $M_{01} = \mp L_1 L_2 M_{10}$ for $M = M_f \in M_2(\mathbb{Z})$. Because $\det M = \deg(f) \ne 0$, the second row $(M_{10}, M_{11})$ cannot be $(0, 0)$: if $M_{11} \ne 0$, then $L_2 / L_1 = \pm M_{00} / M_{11} \in \mathbb{Q}$; if $M_{10} \ne 0$, then $L_1 L_2 = \mp M_{01} / M_{10} \in \mathbb{Q}$. Conversely, if $L_2 / L_1 = q = a/b \in \mathbb{Q}_{>0}$ ($a, b \in \mathbb{Z}_{>0}$), then $M = \mathrm{diag}(a, b)$ has $\det M = a b > 0$ and $M^{\mathsf{T}} G_{L_2} M = \mathrm{diag}(a^2, L_2^2 b^2) = a^2 G_{L_1}$; if $L_1 L_2 = q = a/b \in \mathbb{Q}_{>0}$ ($a, b \in \mathbb{Z}_{>0}$), then $M = \bigl(\begin{smallmatrix} 0 & -a \\ b & 0 \end{smallmatrix}\bigr)$ has $\det M = a b > 0$ and $M^{\mathsf{T}} G_{L_2} M = \mathrm{diag}(L_2^2 b^2, a^2) = (L_2 b)^2 G_{L_1}$. In both cases $f_M$ is an orientation-preserving smooth conformal immersion.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~1.4(2)]
+For arbitrary $L_1, L_2 > 0$ and any integer $N > \max(1, L_1 / L_2)$, applying Dirichlet's pigeonhole principle to the $N + 1$ fractional parts $k (L_2 / L_1) - \lfloor k (L_2 / L_1) \rfloor \in [0, 1)$ ($0 \le k \le N$) divided into the $N$ subintervals $[j/N, (j+1)/N)$ ($0 \le j < N$) yields integers $0 \le k_1 < k_2 \le N$ such that $b_N := k_2 - k_1 \in \{1, \ldots, N\}$ and $a_N := \lfloor k_2 L_2 / L_1 \rfloor - \lfloor k_1 L_2 / L_1 \rfloor$ (or $a_N + 1$, according as the difference is below $1/N$) satisfy $|a_N - b_N L_2 / L_1| < 1/N$ and $a_N > b_N L_2 / L_1 - 1/N \ge L_2 / L_1 - L_2 / L_1 = 0$, so $a_N \ge 1$. The diagonal matrix $M_N := \mathrm{diag}(a_N, b_N) \in M_2(\mathbb{Z})$ has $\det M_N = a_N b_N > 0$ and
+
+\[
+E_p^{\mathfrak{g}_{L_1}, \mathfrak{g}_{L_2}}(f_{M_N}) = L_1 \Bigl(\frac{|L_1 a_N - L_2 b_N|}{\sqrt{2}\,L_1}\Bigr)^p < L_1 (N\sqrt{2})^{-p} \xrightarrow[N \to \infty]{} 0
+\]
+
+for every $p > 0$, forcing $\inf E_p = 0$ over both orientation-preserving smooth immersions and all smooth immersions.
+
+For the explicit pair $(L_1, L_2) = (1, \sqrt{2})$, induction on $k \ge 0$ verifies $p_k^2 - 2 q_k^2 = (-1)^k$, $p_k - \sqrt{2}\,q_k = (1 - \sqrt{2})^k$, $|p_k - \sqrt{2}\,q_k| = (\sqrt{2} - 1)^k$, and $p_k, q_k \ge 1$ for all $k \ge 1$. Thus $f_k = f_{\mathrm{diag}(p_k, q_k)}$ is an orientation-preserving smooth covering immersion of degree $p_k q_k \ge 1$ with constant pointwise distortion $(\sqrt{2} - 1)^k / \sqrt{2}$ and exact energy $E_p(f_k) = \bigl((\sqrt{2} - 1)^k / \sqrt{2}\bigr)^p \to 0$ (since $0 < \sqrt{2} - 1 < 1$). By part (1) with $L_1 = 1$, a smooth conformal immersion exists if and only if $\sqrt{2} \in \mathbb{Q}$, which is impossible by infinite descent / parity of $a^2 = 2 b^2$ on coprime integers. Table~2 illustrates the geometric decay of $E_p(f_k)$ alongside the exponential growth of $\deg(f_k)$ for $k = 1, \ldots, 6$.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Pell covering immersions $f_k \colon \mathbb{T}(1) \to \mathbb{T}(\sqrt{2})$ with $p_k^2 - 2 q_k^2 = (-1)^k$ and $E_p(f_k) = \bigl((\sqrt{2} - 1)^k / \sqrt{2}\bigr)^p$, rounded to $8$ significant digits.}
+{\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}ccrcrrrr@{}}
+\toprule
+$k$ & $(p_k, q_k)$ & $\deg(f_k)$ & $p_k^2 - 2q_k^2$ & $E_1(f_k)$ & $E_2(f_k)$ & $E_3(f_k)$ & $E_4(f_k)$ \\
+\midrule
+$1$ & $(1, 1)$ & $1$ & $-1$ & $0.29289322$ & $8.57864376 \times 10^{-2}$ & $2.51262658 \times 10^{-2}$ & $7.35931288 \times 10^{-3}$ \\
+$2$ & $(3, 2)$ & $6$ & $+1$ & $0.12132034$ & $1.47186258 \times 10^{-2}$ & $1.78566873 \times 10^{-3}$ & $2.16637944 \times 10^{-4}$ \\
+$3$ & $(7, 5)$ & $35$ & $-1$ & $0.05025253$ & $2.52531694 \times 10^{-3}$ & $1.26903570 \times 10^{-4}$ & $6.37722566 \times 10^{-6}$ \\
+$4$ & $(17, 12)$ & $204$ & $+1$ & $0.02081528$ & $4.33275889 \times 10^{-4}$ & $9.01875901 \times 10^{-6}$ & $1.87727996 \times 10^{-7}$ \\
+$5$ & $(41, 29)$ & $1189$ & $-1$ & $0.00862197$ & $7.43383900 \times 10^{-5}$ & $6.40943469 \times 10^{-7}$ & $5.52619623 \times 10^{-9}$ \\
+$6$ & $(99, 70)$ & $6930$ & $+1$ & $0.00357134$ & $1.27544513 \times 10^{-5}$ & $4.55504499 \times 10^{-8}$ & $1.62676028 \times 10^{-10}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{proof}[Proof of Theorem~1.4(3)]
+Let $p \ge 1$. For any $f \in \mathrm{Diff}_+^\infty((\mathbb{T}^2, \mathfrak{g}_{L_1}), (\mathbb{T}^2, \mathfrak{g}_{L_2}))$ with inverse $g$, functoriality of lifting gives $M_g M_f = I_2$ and $\det M_f = \deg(f) > 0$, hence $M := M_f \in \mathrm{SL}_2(\mathbb{Z})$ satisfies $M_{00} M_{11} - M_{01} M_{10} = 1$. Define
+
+\begin{align*}
+Q(M) &:= (L_1 M_{00} - L_2 M_{11})^2 + (M_{01} + L_1 L_2 M_{10})^2 \\
+&= L_1^2 M_{00}^2 + L_2^2 M_{11}^2 + M_{01}^2 + L_1^2 L_2^2 M_{10}^2 - 2 L_1 L_2 (M_{00} M_{11} - M_{01} M_{10}).
+\end{align*}
+
+Since $M_{00} M_{11} - M_{01} M_{10} = 1$, this simplifies to $Q(M) = L_1^2 M_{00}^2 + L_2^2 M_{11}^2 + M_{01}^2 + L_1^2 L_2^2 M_{10}^2 - 2 L_1 L_2$:
+
+\begin{itemize}
+\item If $M_{00} \ne 0$ and $M_{11} \ne 0$, then $M_{00}^2 \ge 1$ and $M_{11}^2 \ge 1$ (since $M_{ij} \in \mathbb{Z}$), while $M_{01}^2, M_{10}^2 \ge 0$, so $Q(M) \ge L_1^2 + L_2^2 - 2 L_1 L_2 = (L_2 - L_1)^2 = Q(I_2)$.
+\item Otherwise $M_{00} M_{11} = 0$, so $-M_{01} M_{10} = 1$, forcing $M_{01}^2 \ge 1$ and $M_{10}^2 \ge 1$, hence $Q(M) \ge 1 + L_1^2 L_2^2 - 2 L_1 L_2 = (1 - L_1 L_2)^2 = Q\bigl(\bigl(\begin{smallmatrix} 0 & -1 \\ 1 & 0 \end{smallmatrix}\bigr)\bigr)$.
+\end{itemize}
+
+Thus $Q(M) \ge \min(|L_2 - L_1|, |1 - L_1 L_2|)^2$ for every $M \in \mathrm{SL}_2(\mathbb{Z})$, and the Jensen bound gives $E_p(f) \ge L_1 \varphi_p(M) \ge L_1 \bigl(\min(|L_2 - L_1|, |1 - L_1 L_2|) / (\sqrt{2} L_1)\bigr)^p$, with equality attained at $f_{I_2} \in \mathrm{Diff}_+^\infty$ when $|L_2 - L_1| \le |1 - L_1 L_2|$ and at $f_{[[0,-1],[1,0]]} \in \mathrm{Diff}_+^\infty$ otherwise. In particular, on $\mathbb{T}(1) \to \mathbb{T}(\sqrt{2})$, $\min_{\mathrm{Diff}_+^\infty} E_p = (1 - 2^{-1/2})^p = E_p(f_1) > 0$ (the $k = 1$ row of Table~2).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~1.4(4) and Theorem~1.5]
+Fix $p \ge 1$ and an integer $D \ge 1$. For any $M \in M_2(\mathbb{Z})$ with $0 < |\det M| \le D$, the algebraic identity above yields the coercive bound
+
+\begin{align*}
+Q(M) &= L_1^2 M_{00}^2 + L_2^2 M_{11}^2 + M_{01}^2 + L_1^2 L_2^2 M_{10}^2 - 2 L_1 L_2 \det M \\
+&\ge \min(L_1^2, L_2^2, 1, L_1^2 L_2^2)\,\|M\|_{\mathrm{F}}^2 - 2 L_1 L_2 D.
+\end{align*}
+
+Using $I_2$ ($0 < \det I_2 = 1 \le D$) as a reference point, every $M \in M_2(\mathbb{Z})$ with $0 < |\det M| \le D$ and $Q(M) \le Q(I_2)$ lies in the finite box $\max_{i,j} |M_{ij}| \le B$ where $B := \bigl\lceil \sqrt{(Q(I_2) + 2 L_1 L_2 D) / \min(L_1^2, L_2^2, 1, L_1^2 L_2^2)} \bigr\rceil$. Therefore $Q(M)$ attains its global minimum on $\{M \in M_2(\mathbb{Z}) : 0 < |\det M| \le D\}$ at some $M_0$. For every smooth immersion $f \in \mathcal{F}_{\le D}$ we already have $0 < |\det M_f| = |\deg(f)| \le D$ and $E_p(f) \ge L_1 \varphi_p(M_f) \ge L_1 \varphi_p(M_0)$, while $f_{M_0} \in \mathcal{F}_{\le D}$ achieves $E_p(f_{M_0}) = L_1 \varphi_p(M_0)$ exactly.
+
+Consequently, $\inf_{f \in \mathcal{F}_{\le D}} E_p(f) = 0$ if and only if $Q(M_0) = 0$, which holds if and only if $L_1 (M_0)_{00} = L_2 (M_0)_{11}$ and $(M_0)_{01} = -L_1 L_2 (M_0)_{10}$. Note that this forces $\det M_0 > 0$ automatically: multiplying by $L_1 L_2 > 0$ gives $L_1 L_2 \det M_0 = L_1 (M_0)_{00} \cdot L_2 (M_0)_{11} - (M_0)_{01} \cdot L_1 L_2 (M_0)_{10} = L_1^2 (M_0)_{00}^2 + L_1^2 L_2^2 (M_0)_{10}^2 > 0$ (since $\det M_0 \ne 0$). Setting $c := \sqrt{(M_0)_{00}^2 + L_2^2 (M_0)_{10}^2} > 0$, a direct calculation gives $M_0^{\mathsf{T}} G_{L_2} M_0 = c^2 G_{L_1}$, so $f_{M_0}$ is an orientation-preserving smooth conformal immersion of degree $0 < \deg(f_{M_0}) = \det M_0 \le D$. The converse is immediate since any orientation-preserving smooth conformal immersion $f$ with $\deg(f) \le D$ belongs to $\mathcal{F}_{\le D}$ and satisfies $E_p(f) = 0$.
+
+Theorem~1.5 follows immediately by invoking Theorem~1.4(2) on $(\mathbb{T}(1), \mathbb{T}(\sqrt{2}))$ when $d = 2$ and Theorem~1.2(4) on $((\mathbb{S}^d, \mathfrak{g}_d^{\mathrm{def}}), (\mathbb{S}^d, g_\circ))$ when $d \ge 3$ (instantiating the negation of \cite{Sha18} explicitly at $d = 3$, $p = 4 > 3$).
+\end{proof}
+
+\section{Formal Verification in Lean 4}
+
+The entire development in Sections 2--6 is formalized and machine-verified in Lean 4 using Mathlib in \texttt{Mathoverflow292695.lean}, with zero unproved assumptions and every exported theorem depending solely on the three standard foundational axioms (\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}). All public definitions, structures, abbreviations, and instances are pure term-level specifications free of tactic blocks, and all curvature tensors, conformal transformation identities, real spectral/SVD decompositions, Hadamard global inversion, stereographic Beta asymptotics, universal-covering lifts, FTC--Schwarz degree formulas, and Jensen/bounded-degree rigidity proofs are verified from first principles without external citations. The formalization imports the following seven Mathlib modules:
+\begin{itemize}
+\item \texttt{Mathlib.Analysis.Calculus.FDeriv.Symmetric},
+\item \texttt{Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff},
+\item \texttt{Mathlib.Analysis.Convex.Integral},
+\item \texttt{Mathlib.Analysis.Matrix.Order},
+\item \texttt{Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral},
+\item \texttt{Mathlib.Analysis.SpecialFunctions.SmoothTransition}, and
+\item \texttt{Mathlib.MeasureTheory.Integral.Pi}.
+\end{itemize}
+
+Table~3 indexes all $72$ public declarations ($45$ definitions and $27$ theorems) in the module \texttt{Mathoverflow292695.lean}, ordered by ascending line number.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.08in}lr>{\raggedright\arraybackslash}p{2.72in}@{}}
+\caption{Public declarations in \texttt{Mathoverflow292695.lean} (namespace \texttt{Mathoverflow292695}) in strictly ascending line order.} \\
+\toprule
+Declaration & Kind & Line & Mathematical role \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\footnotesize\emph{Table 3 (continued).}} \\[2pt]
+\toprule
+Declaration & Kind & Line & Mathematical role \\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{r@{}}{\footnotesize\emph{Continued on next page}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\leandecl{HalfSpace} & \texttt{def} & \texttt{\#L17} & Closed upper half-space model $\mathbb{H}^d \subset \mathbb{R}^d$ \\
+\leandecl{ConformalMatrices} & \texttt{def} & \texttt{\#L22} & Orientation-preserving conformal cone $\mathrm{CO}(G, H) \subset M_d(\mathbb{R})$ \\
+\leandecl{homDist} & \texttt{def} & \texttt{\#L27} & Metric-induced Hilbert--Schmidt distance on $\mathrm{Hom}((\mathbb{R}^d, G), (\mathbb{R}^d, H))$ \\
+\leandecl{distToCO} & \texttt{def} & \texttt{\#L31} & Pointwise distance from $A \in M_d(\mathbb{R})$ to $\mathrm{CO}(G, H)$ \\
+\leandecl{chartRep} & \texttt{def} & \texttt{\#L35} & Local chart representation of a map between manifolds \\
+\leandecl{localJacobian} & \texttt{def} & \texttt{\#L42} & Local Jacobian matrix along half-space charts \\
+\leandecl{OrientedRiemannianStructure} & \texttt{structure} & \texttt{\#L48} & Smooth oriented $d$-dimensional Riemannian structure \\
+\leandecl{IsSmoothImmersion} & \texttt{def} & \texttt{\#L68} & Smooth immersion with injective local differential on $\mathbb{H}^d$ \\
+\leandecl{IsSmoothConformalImmersion} & \texttt{def} & \texttt{\#L78} & Smooth conformal immersion with positive conformal factor \\
+\leandecl{pointwiseDistortion} & \texttt{def} & \texttt{\#L88} & Pointwise conformal distortion $\delta_{\mathfrak{g}, \mathfrak{h}}(f)(x)$ \\
+\leandecl{conformalEnergy} & \texttt{def} & \texttt{\#L97} & Global conformal $L^p$ distortion energy $E_p(f)$ \\
+\leandecl{IsClosedManifold} & \texttt{def} & \texttt{\#L105} & Boundaryless predicate (charts valued in $\{x_0 > 0\}$) \\
+\leandecl{IsOrientationPreservingImmersion} & \texttt{def} & \texttt{\#L110} & Smooth immersion with positive local Jacobian determinant \\
+\leandecl{IsSmoothOrientedDiffeo} & \texttt{def} & \texttt{\#L118} & Orientation-preserving smooth diffeomorphism \\
+\leandecl{singularValues} & \texttt{def} & \texttt{\#L127} & Descending singular values $\sigma_0 \ge \dots \ge \sigma_{d-1}$ of $A \in M_d(\mathbb{R})$ \\
+\leandecl{signedSingularTrace} & \texttt{def} & \texttt{\#L133} & Signed singular trace $\tau_+(A)$ (last sign $-1$ when $\det A < 0$) \\
+\leandecl{distToCO\_\allowbreak chart\_\allowbreak invariant} & \texttt{theorem} & \texttt{\#L240} & Chart invariance of $\mathrm{dist}(A, \mathrm{CO}(G, H))$ under $\det > 0$ transitions \\
+\leandecl{distToCO\_\allowbreak basic\_\allowbreak properties} & \texttt{theorem} & \texttt{\#L325} & Bounds, $1$-Lipschitz, $1$-homogeneity, and zero locus of $\mathrm{dist}(\cdot, \mathrm{CO})$ \\
+\leandecl{distToCO\_\allowbreak euclidean\_\allowbreak sq\_\allowbreak eq\_\allowbreak signed\_\allowbreak svd} & \texttt{theorem} & \texttt{\#L763} & Theorem~1.1(3): signed-SVD identity $\|A\|_{\mathrm{F}}^2 - \tau_+(A)^2 / d$ \\
+\leandecl{distToCO\_\allowbreak fin\_\allowbreak two\_\allowbreak sq\_\allowbreak and\_\allowbreak convex} & \texttt{theorem} & \texttt{\#L875} & Theorem~1.1(4): closed $2$D conformal distance and $L^p$ convexity \\
+\leandecl{pointwiseDistortion\_\allowbreak eq\_\allowbreak chart} & \texttt{theorem} & \texttt{\#L967} & Theorem~1.1(1): chart independence of pointwise conformal distortion \\
+\leandecl{coordDeriv} & \texttt{def} & \texttt{\#L1092} & Directional coordinate derivative along a standard basis vector \\
+\leandecl{christoffelFirst} & \texttt{def} & \texttt{\#L1097} & Levi-Civita Christoffel symbols of the first kind in local coordinates \\
+\leandecl{christoffelSecond} & \texttt{def} & \texttt{\#L1103} & Levi-Civita Christoffel symbols of the second kind in local coordinates \\
+\leandecl{riemannCovariant} & \texttt{def} & \texttt{\#L1108} & Fully covariant (0, 4) Riemann curvature tensor \\
+\leandecl{ricciTensor} & \texttt{def} & \texttt{\#L1119} & Ricci curvature tensor $\mathrm{Ric}_{jl}$ \\
+\leandecl{scalarCurvature} & \texttt{def} & \texttt{\#L1124} & Scalar curvature $\mathrm{Scal} = \sum_{j,l} g^{jl} \mathrm{Ric}_{jl}$ \\
+\leandecl{schoutenTensor} & \texttt{def} & \texttt{\#L1129} & Schouten tensor $P_{ij}$ in dimension $d \ge 3$ \\
+\leandecl{weylTensor} & \texttt{def} & \texttt{\#L1135} & Covariant $(0, 4)$ Weyl conformal curvature tensor \\
+\leandecl{cottonTensor} & \texttt{def} & \texttt{\#L1142} & Covariant $(0, 3)$ Cotton conformal curvature tensor ($d = 3$) \\
+\leandecl{radialCutoff} & \texttt{def} & \texttt{\#L1152} & Smooth radial cutoff equal to $1$ on $(-\infty, 1/4]$ and $0$ on $[3/4, \infty)$ \\
+\leandecl{weylObstructionMetric} & \texttt{def} & \texttt{\#L1157} & Smooth compactly perturbed metric on $\mathbb{R}^d$ ($d \ge 4$) with $W(0) \ne 0$ \\
+\leandecl{cottonObstructionMetric} & \texttt{def} & \texttt{\#L1165} & Smooth compactly perturbed cubic metric on $\mathbb{R}^3$ with $C(0) \ne 0$ \\
+\leandecl{weylTensor\_\allowbreak weylObstructionMetric\_\allowbreak zero} & \texttt{theorem} & \texttt{\#L1608} & Exact Weyl component $W_{0202}(0) = -(d - 3)/(2(d - 1))$ ($d \ge 4$) \\
+\leandecl{not\_\allowbreak localConformalImmersion\_\allowbreak weylObstruction} & \texttt{theorem} & \texttt{\#L1668} & Theorem~1.2(1): no local conformal immersion to flat space ($d \ge 4$) \\
+\leandecl{cottonTensor\_\allowbreak cottonObstructionMetric\_\allowbreak zero} & \texttt{theorem} & \texttt{\#L2023} & Exact Cotton component $C_{001}(0) = -1/12$ in dimension $3$ \\
+\leandecl{not\_\allowbreak localConformalImmersion\_\allowbreak cottonObstruction} & \texttt{theorem} & \texttt{\#L2049} & Theorem~1.2(2): no local conformal immersion to flat space ($d = 3$) \\
+\leandecl{integral\_\allowbreak one\_\allowbreak add\_\allowbreak norm\_\allowbreak sq\_\allowbreak rpow} & \texttt{theorem} & \texttt{\#L2494} & Stereographic Beta integral $\pi^{d/2}\Gamma(p - d/2)/\Gamma(p)$ ($p > d/2$) \\
+\leandecl{UnitSphere} & \texttt{abbrev} & \texttt{\#L2671} & Unit sphere $\mathbb{S}^d$ embedded in $\mathbb{R}^{d+1}$ \\
+\leandecl{instCompactSpaceUnitSphere} & \texttt{instance} & \texttt{\#L2674} & Compactness instance for $\mathbb{S}^d$ \\
+\leandecl{southPole} & \texttt{def} & \texttt{\#L2704} & South pole $S = (-1, 0, \dots, 0) \in \mathbb{S}^d$ \\
+\leandecl{northPole} & \texttt{def} & \texttt{\#L2712} & North pole $N = (1, 0, \dots, 0) \in \mathbb{S}^d$ \\
+\leandecl{mobiusDilation} & \texttt{def} & \texttt{\#L3528} & Conformal M\"obius dilation $\psi_\lambda$ on $\mathbb{S}^d$ fixing $S$ and $N$ \\
+\leandecl{HasStereographicAtlas} & \texttt{def} & \texttt{\#L4708} & Two-chart shifted south/north stereographic atlas predicate on $\mathbb{S}^d$ \\
+\leandecl{IsRoundSphere} & \texttt{def} & \texttt{\#L4730} & Canonical round metric predicate on $\mathbb{S}^d$ of constant curvature $1$ \\
+\leandecl{IsDeformedSphere} & \texttt{def} & \texttt{\#L4742} & Deformed closed-sphere metric with south bump and north obstruction \\
+\leandecl{mobiusDilation\_\allowbreak isSmoothOrientedDiffeo} & \texttt{theorem} & \texttt{\#L4848} & Round-sphere closure and conformal diffeomorphism property of $\psi_\lambda$ \\
+\leandecl{closed\_\allowbreak sphere\_\allowbreak universal\_\allowbreak diffeo\_\allowbreak energy\_\allowbreak decay} & \texttt{theorem} & \texttt{\#L4864} & Theorem~1.2(3): three-regime twisted energy decay on $\mathbb{S}^d$ \\
+\leandecl{closed\_\allowbreak sphere\_\allowbreak universal\_\allowbreak diffeo\_\allowbreak inf\_\allowbreak zero} & \texttt{theorem} & \texttt{\#L4883} & Theorem~1.2(3): universal vanishing infimum over $\mathrm{Diff}_+^\infty(\mathbb{S}^d)$ \\
+\leandecl{closed\_\allowbreak sphere\_\allowbreak diffeo\_\allowbreak disproof\_\allowbreak all\_\allowbreak dim} & \texttt{theorem} & \texttt{\#L4895} & Theorem~1.2(4): closed $\mathbb{S}^d$ diffeomorphism disproof ($d \ge 3$, $p > 0$) \\
+\leandecl{FlatTorus} & \texttt{abbrev} & \texttt{\#L5115} & Two-dimensional torus $\mathbb{T}^2 = \mathbb{S}^1 \times \mathbb{S}^1$ \\
+\leandecl{torusProj} & \texttt{def} & \texttt{\#L5118} & Universal covering projection $\mathbb{R}^2 \to \mathbb{T}^2$ \\
+\leandecl{torusLinearMap} & \texttt{def} & \texttt{\#L5539} & Induced linear map $M_f \in M_2(\mathbb{Z})$ of a continuous torus map \\
+\leandecl{torusDegree} & \texttt{def} & \texttt{\#L5549} & Topological degree $\det(M_f) \in \mathbb{Z}$ of a torus self-map \\
+\leandecl{torusMapOfMatrix} & \texttt{def} & \texttt{\#L5554} & Smooth linear torus endomorphism $f_M$ induced by $M \in M_2(\mathbb{Z})$ \\
+\leandecl{pellPair} & \texttt{def} & \texttt{\#L5560} & Pell recurrence $(p_k, q_k)$ with $p_k^2 - 2 q_k^2 = (-1)^k$ \\
+\leandecl{pellCovering} & \texttt{def} & \texttt{\#L5567} & Explicit Pell covering immersion $f_k = f_{\mathrm{diag}(p_k, q_k)}$ on $\mathbb{T}^2$ \\
+\leandecl{IsFlatTorus} & \texttt{def} & \texttt{\#L6289} & Rectangular flat torus metric $du_0^2 + L^2 du_1^2$ of volume $L$ \\
+\leandecl{flatTorus\_\allowbreak conformalImmersion\_\allowbreak iff} & \texttt{theorem} & \texttt{\#L6344} & Theorem~1.4(1): conformal immersion iff $L_2/L_1 \in \mathbb{Q}$ or $L_1 L_2 \in \mathbb{Q}$ \\
+\leandecl{flatTorus\_\allowbreak universal\_\allowbreak covering\_\allowbreak inf\_\allowbreak zero} & \texttt{theorem} & \texttt{\#L6356} & Theorem~1.4(2): universal $\inf E_p = 0$ via covering immersions \\
+\leandecl{flatTorus\_\allowbreak pell\_\allowbreak disproof} & \texttt{theorem} & \texttt{\#L6369} & Theorem~1.4(2): exact Pell decay $E_p(f_k) \to 0$ on $\mathbb{T}(1) \to \mathbb{T}(\sqrt{2})$ \\
+\leandecl{flatTorus\_\allowbreak diffeo\_\allowbreak energy\_\allowbreak isLeast} & \texttt{theorem} & \texttt{\#L6392} & Theorem~1.4(3): attained global minimum of $E_p$ over $\mathrm{Diff}_+^\infty$ ($p \ge 1$) \\
+\leandecl{flatTorus\_\allowbreak bounded\_\allowbreak degree\_\allowbreak rigidity} & \texttt{theorem} & \texttt{\#L6405} & Theorem~1.4(4): sharp bounded-degree rigidity on $|\deg f| \le D$ ($p \ge 1$) \\
+\leandecl{southVolumeRatio} & \texttt{def} & \texttt{\#L7537} & Intrinsic south-pole volume-density ratio $\rho_S = (\mathrm{dVol}_{\mathfrak{g}}/\mathrm{dVol}_{g_\circ})(S)$ \\
+\leandecl{roundSphere\_\allowbreak volume} & \texttt{theorem} & \texttt{\#L7557} & Theorem~1.3(1): $\mathrm{Vol}(\mathbb{S}^d, g_\circ) = 2\pi^{(d+1)/2}/\Gamma((d+1)/2)$ and $\rho_S = 1$ \\
+\leandecl{untwisted\_\allowbreak mobius\_\allowbreak superhalf\_\allowbreak limit} & \texttt{theorem} & \texttt{\#L7568} & Theorem~1.3(2): exact $\lambda^{p-d}$ bubble limit ($p > d/2$) and $p = d$ limit \\
+\leandecl{untwisted\_\allowbreak mobius\_\allowbreak critical\_\allowbreak half\_\allowbreak limit} & \texttt{theorem} & \texttt{\#L7588} & Theorem~1.3(3): exact $\lambda^{-d/2}\log\lambda$ critical limit at $p = d/2$ \\
+\leandecl{untwisted\_\allowbreak mobius\_\allowbreak subhalf\_\allowbreak limit} & \texttt{theorem} & \texttt{\#L7605} & Theorem~1.3(4): exact $\lambda^{-p}$ global singular-integral limit ($0 < p < d/2$) \\
+\leandecl{untwisted\_\allowbreak mobius\_\allowbreak tendsto\_\allowbreak zero\_\allowbreak iff} & \texttt{theorem} & \texttt{\#L7619} & Theorem~1.3(5): $E_p(\psi_\lambda) \to 0$ iff $p < d$ or $\delta_S = 0$, and $p > d$ blow-up \\
+\leandecl{deformedSphere\_\allowbreak southPole\_\allowbreak invariants\_\allowbreak and\_\allowbreak divergence} & \texttt{theorem} & \texttt{\#L7633} & Theorem~1.3(5): exact $\delta_S = \frac{1}{2}\sqrt{(d-1)/d}$, $\rho_S = 2$, and divergence \\
+\leandecl{mathoverflow\_\allowbreak 292695\_\allowbreak closed\_\allowbreak all\_\allowbreak dim} & \texttt{theorem} & \texttt{\#L7671} & Theorem~1.5: closed-manifold non-rigidity for all $d \ge 2$ and $p > 0$ \\
+\leandecl{mathoverflow\_\allowbreak 292695\_\allowbreak disproof} & \texttt{theorem} & \texttt{\#L7706} & Theorem~1.5: negative resolution of MathOverflow Question 292695 \\
+\end{longtable}}
+
+\begin{thebibliography}{99}
+
+\bibitem{Cot99} \'E.~Cotton, \emph{Sur les vari\'et\'es \`a trois dimensions}, Ann.\ Fac.\ Sci.\ Toulouse Sci.\ Math.\ Sci.\ Phys.\ (2) \textbf{1} (1899), no.~4, 385--438. \url{https://doi.org/10.5802/afst.160}
+
+\bibitem{FZ05} D.~Faraco and X.~Zhong, \emph{Geometric rigidity of conformal matrices}, Ann.\ Sc.\ Norm.\ Super.\ Pisa Cl.\ Sci.\ (5) \textbf{4} (2005), no.~4, 557--585. \url{https://doi.org/10.2422/2036-2145.2005.4.01}
+
+\bibitem{IM93} T.~Iwaniec and G.~Martin, \emph{Quasiregular mappings in even dimensions}, Acta Math.\ \textbf{170} (1993), no.~1, 29--81. \url{https://doi.org/10.1007/BF02392454}
+
+\bibitem{KMS19} R.~Kupferman, C.~Maor, and A.~Shachar, \emph{Reshetnyak rigidity for Riemannian manifolds}, Arch.\ Ration.\ Mech.\ Anal.\ \textbf{231} (2019), no.~1, 367--408. \url{https://doi.org/10.1007/s00205-018-1282-9}
+
+\bibitem{KS16} R.~Kupferman and A.~Shachar, \emph{On strain measures and the geodesic distance to $\mathrm{SO}_n$ in the general linear group}, J.~Geom.\ Mech.\ \textbf{8} (2016), no.~4, 437--460. \url{https://doi.org/10.3934/jgm.2016015}
+
+\bibitem{MS19} C.~Maor and A.~Shachar, \emph{On the role of curvature in the elastic energy of non-Euclidean thin bodies}, J.~Elasticity \textbf{134} (2019), no.~2, 149--173. \url{https://doi.org/10.1007/s10659-018-9686-1}
+
+\bibitem{Res70} Yu.~G. Reshetnyak, \emph{On stability bounds in the Liouville theorem on conformal mappings of multidimensional spaces}, Sib.\ Math.\ J.\ \textbf{11} (1970), no.~5, 833--846. \url{https://doi.org/10.1007/BF00967843}
+
+\bibitem{Sch21} J.~A. Schouten, \emph{\"Uber die konforme Abbildung $n$-dimensionaler Mannigfaltigkeiten mit quadratischer Ma\ss bestimmung auf eine Mannigfaltigkeit mit euklidischer Ma\ss bestimmung}, Math.\ Z.\ \textbf{11} (1921), no.~1--2, 58--88. \url{https://doi.org/10.1007/BF01203193}
+
+\bibitem{Sha18} Asaf Shachar, \emph{Conformal $L^p$ rigidity of Riemannian manifolds}, MathOverflow Question 292695, asked February 11, 2018 (comment by C M, February 12, 2018). \url{https://mathoverflow.net/questions/292695}
+
+\bibitem{Sha21a} A.~Shachar, \emph{Embedding surfaces inside small domains with minimal distortion}, Calc.\ Var.\ Partial Differential Equations \textbf{60} (2021), no.~4, Paper No.~147. \url{https://doi.org/10.1007/s00526-021-02014-5}
+
+\bibitem{Sha21b} A.~Shachar, \emph{Regularity via minors and applications to conformal maps}, J.~Geom.\ Anal.\ \textbf{31} (2021), no.~5, 4359--4397. \url{https://doi.org/10.1007/s12220-020-00437-8}
+
+\bibitem{Wey18} H.~Weyl, \emph{Reine Infinitesimalgeometrie}, Math.\ Z.\ \textbf{2} (1918), no.~3--4, 384--411. \url{https://doi.org/10.1007/BF01199420}
+
+\end{thebibliography}
+
+\end{document}

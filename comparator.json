@@ -1,0 +1,39 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow292695.distToCO_chart_invariant",
+    "Mathoverflow292695.distToCO_basic_properties",
+    "Mathoverflow292695.distToCO_euclidean_sq_eq_signed_svd",
+    "Mathoverflow292695.distToCO_fin_two_sq_and_convex",
+    "Mathoverflow292695.pointwiseDistortion_eq_chart",
+    "Mathoverflow292695.weylTensor_weylObstructionMetric_zero",
+    "Mathoverflow292695.not_localConformalImmersion_weylObstruction",
+    "Mathoverflow292695.cottonTensor_cottonObstructionMetric_zero",
+    "Mathoverflow292695.not_localConformalImmersion_cottonObstruction",
+    "Mathoverflow292695.integral_one_add_norm_sq_rpow",
+    "Mathoverflow292695.mobiusDilation_isSmoothOrientedDiffeo",
+    "Mathoverflow292695.closed_sphere_universal_diffeo_energy_decay",
+    "Mathoverflow292695.closed_sphere_universal_diffeo_inf_zero",
+    "Mathoverflow292695.closed_sphere_diffeo_disproof_all_dim",
+    "Mathoverflow292695.flatTorus_conformalImmersion_iff",
+    "Mathoverflow292695.flatTorus_universal_covering_inf_zero",
+    "Mathoverflow292695.flatTorus_pell_disproof",
+    "Mathoverflow292695.flatTorus_diffeo_energy_isLeast",
+    "Mathoverflow292695.flatTorus_bounded_degree_rigidity",
+    "Mathoverflow292695.roundSphere_volume",
+    "Mathoverflow292695.untwisted_mobius_superhalf_limit",
+    "Mathoverflow292695.untwisted_mobius_critical_half_limit",
+    "Mathoverflow292695.untwisted_mobius_subhalf_limit",
+    "Mathoverflow292695.untwisted_mobius_tendsto_zero_iff",
+    "Mathoverflow292695.deformedSphere_southPole_invariants_and_divergence",
+    "Mathoverflow292695.mathoverflow_292695_closed_all_dim",
+    "Mathoverflow292695.mathoverflow_292695_disproof"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
